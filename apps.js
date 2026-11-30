@@ -1,5 +1,5 @@
 // Sample income and expense transactions; amounts are stored in cents, dates as 'YYYY-MM-DD'.
-const transactions = [
+let transactions = [
   {
     id: 1,
     note: 'Salary',
@@ -157,6 +157,28 @@ function renderTransactions() {
 }
 renderTransactions();
 
+// Updates the income, expense, balance, and biggest-expense summary values.
+function renderSummary() {
+  const incomeCents = totalCents(filterByType(transactions, 'income'));
+  const expenseCents = totalCents(filterByType(transactions, 'expense'));
+
+  const biggestExpenseCents = biggestExpense(transactions);
+
+  document.querySelector('#income').textContent = formatMoney(incomeCents);
+
+  document.querySelector('#expense').textContent = formatMoney(expenseCents);
+
+  document.querySelector('#balance').textContent = formatMoney(
+    incomeCents - expenseCents,
+  );
+
+  document.querySelector('#biggest-expense').textContent =
+    biggestExpenseCents === null
+      ? formatMoney(0)
+      : formatMoney(biggestExpenseCents.amountCents);
+}
+renderSummary();
+
 // Listen for expense form submissions and add the new expense to the transaction list.
 const expenseForm = document.querySelector('#expense-form');
 expenseForm.addEventListener('submit', (event) => {
@@ -191,10 +213,11 @@ expenseForm.addEventListener('submit', (event) => {
     type: 'expense',
     amountCents: amountCents,
   };
-  transactions.push(newTransaction);
-  console.log(transactions);
-  expenseForm.reset();
+
+  transactions = addTransaction(transactions, newTransaction);
   renderTransactions();
+  renderSummary();
+  expenseForm.reset();
 });
 
 // Checks whether the actual value matches the expected value and logs the result.

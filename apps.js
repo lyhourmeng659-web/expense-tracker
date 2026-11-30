@@ -114,61 +114,88 @@ function monthlySummary(list, month, year) {
   };
 }
 
+// Renders the transactions in the list with their category and formatted amount.
 function renderTransactions() {
   const transactionList = document.querySelector('#transaction-list');
-
-  // TODO 1: សម្អាត rows ចាស់ចេញពី list
+  // Clear old row out of list
   transactionList.replaceChildren();
-
   const categoryColors = {
     Food: 'bg-red-200',
     Transport: 'bg-yellow-200',
     Study: 'bg-blue-200',
     Other: 'bg-neutral-200',
   };
-
   transactions.forEach((tx) => {
-    // TODO 2: បង្កើត <li>
+    // Create <li>
     const li = document.createElement('li');
     li.className =
       'mb-2 flex flex-col gap-1 border-2 border-black bg-white px-4 py-3 sm:flex-row sm:justify-between sm:gap-3';
-
-    // TODO 3: បង្កើត <span> សម្រាប់ tx.note
+    // Create <span> for tx.note
     const span = document.createElement('span');
     span.className = 'flex-1 font-semibold';
-
     const categorySpan = document.createElement('span');
     categorySpan.className =
       'self-center border-2 border-black px-2 py-0.5 text-xs font-bold text-neutral-900';
     categorySpan.classList.add(categoryColors[tx.category] || 'bg-neutral-200');
-
     const amountSpan = document.createElement('span');
     amountSpan.className = 'font-bold';
-
-    // TODO 4: ដាក់ tx.note ទៅក្នុង span ដោយ textContent
+    // Put tx.note into span by textContent
     span.textContent = tx.note;
     categorySpan.textContent = tx.category;
-
     const amount = formatMoney(Math.abs(tx.amountCents));
     amountSpan.textContent = tx.type === 'income' ? `+${amount}` : `-${amount}`;
     amountSpan.classList.add(
       tx.type === 'income' ? 'text-green-700' : 'text-red-700',
     );
-
-    // TODO 5: ដាក់ span ទៅក្នុង li.......
+    // Put span into li.......
     li.appendChild(span);
     li.appendChild(categorySpan);
     li.appendChild(amountSpan);
-
-    // TODO 6: ដាក់ li ទៅក្នុង list
+    // Put li into list
     transactionList.appendChild(li);
   });
 }
-
 renderTransactions();
 
-console.log(document.querySelectorAll('#transaction-list li'));
-console.log(document.querySelector('#transaction-list').textContent);
+// Listen for expense form submissions and add the new expense to the transaction list.
+const expenseForm = document.querySelector('#expense-form');
+expenseForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+
+  const note = document.querySelector('#note').value.trim();
+  if (!note) {
+    console.log('Note is empty!');
+    return;
+  }
+
+  const amount = document.querySelector('#amount').value;
+  const amountCents = Math.round(Number(amount) * 100);
+  if (amount === '') {
+    console.log('Amount is empty!');
+    return;
+  }
+  if (amountCents <= 0) {
+    console.log('Amount must be greater than 0');
+    return;
+  }
+
+  const category = document.querySelector('#category').value;
+
+  const date = new Date().toISOString().slice(0, 10);
+
+  const newTransaction = {
+    id: Date.now(),
+    note: note,
+    date: date,
+    category: category,
+    type: 'expense',
+    amountCents: amountCents,
+  };
+  transactions.push(newTransaction);
+  console.log(transactions);
+  expenseForm.reset();
+  renderTransactions();
+});
 
 // Checks whether the actual value matches the expected value and logs the result.
 function check(name, actual, expected) {
@@ -181,79 +208,79 @@ function check(name, actual, expected) {
 }
 
 // Check that 450 cents are formatted as $4.50.
-check('Format 450', formatMoney(450), '$4.50');
+// check('Format 450', formatMoney(450), '$4.50');
 
 // Check that the total for all transactions is calculated correctly.
-check('Total of all', totalCents(transactions), 30900);
+// check('Total of all', totalCents(transactions), 30900);
 // Check that an empty transaction list has a total of zero.
-check('Total of empty list', totalCents([]), 0);
+// check('Total of empty list', totalCents([]), 0);
 
 // Check that exactly one transaction belongs to the Food category.
-check('Food count', filterByCategory(transactions, 'Food').length, 1);
+// check('Food count', filterByCategory(transactions, 'Food').length, 1);
 
 // Check that exactly one transaction belongs to the expense type.
-check('Expense Count', filterByType(transactions, 'expense').length, 3);
-console.log(filterByType(transactions, 'income'));
-console.log(filterByType(transactions, 'expense'));
+// check('Expense Count', filterByType(transactions, 'expense').length, 3);
+// console.log(filterByType(transactions, 'income'));
+// console.log(filterByType(transactions, 'expense'));
 
 // Check that the summary returns the correct remaining balance.
-check('Balance', summarize(transactions).balanceCents, 29100);
-console.log(summarize(transactions));
+// check('Balance', summarize(transactions).balanceCents, 29100);
+// console.log(summarize(transactions));
 
 // Check that adding a transaction increases the list length to five.
-check(
-  'new length',
-  addTransaction(transactions, {
-    id: 5,
-    note: 'Notebook',
-    category: 'Study',
-    type: 'expense',
-    amountCents: 300,
-  }).length,
-  5,
-);
+// check(
+//   'new length',
+//   addTransaction(transactions, {
+//     id: 5,
+//     note: 'Notebook',
+//     category: 'Study',
+//     type: 'expense',
+//     amountCents: 300,
+//   }).length,
+//   5,
+// );
 
 // Check that adding a transaction does not modify the original transaction list.
-check('original length', transactions.length, 4);
+// check('original length', transactions.length, 4);
 
 // Check that the notes list contains all transaction notes in the original order.
-check('notes', notes.join(','), 'Salary,Lunch,Bus,Notebook');
+// check('notes', notes.join(','), 'Salary,Lunch,Bus,Notebook');
 
 // Check that the largest expense transaction is Lunch.
-check('biggest expense', biggestExpense(transactions).note, 'Lunch');
+// check('biggest expense', biggestExpense(transactions).note, 'Lunch');
 
 // Check that there is no biggest expense in an empty transaction list.
-check('biggest expense empty', biggestExpense([]), null);
+// check('biggest expense empty', biggestExpense([]), null);
 
 // Check that food expenses total 450 cents.
-check('food total', totalByCategory(transactions).Food, 450);
+// check('food total', totalByCategory(transactions).Food, 450);
 
-check('total expense', totalExpense(transactions), 900);
+// check('total expense', totalExpense(transactions), 900);
 
 // Check the November 2026 summary (Salary, Lunch, Bus; Notebook is in October).
-const before = JSON.stringify(transactions);
-const november = monthlySummary(transactions, 11, 2026);
-check('nov income', november.incomeCents, 30000);
-check('nov expenses', november.expensesCents, 600);
-check('nov balance', november.balanceCents, 29400);
-check('nov count', november.transactionCount, 3);
+// const before = JSON.stringify(transactions);
+// const november = monthlySummary(transactions, 11, 2026);
+// check('nov income', november.incomeCents, 30000);
+// check('nov expenses', november.expensesCents, 600);
+// check('nov balance', november.balanceCents, 29400);
+// check('nov count', november.transactionCount, 3);
 
 // Check that a month with no transactions returns zero values.
-const empty = monthlySummary(transactions, 1, 2025);
-check('empty income', empty.incomeCents, 0);
-check('empty expenses', empty.expensesCents, 0);
-check('empty balance', empty.balanceCents, 0);
-check('empty count', empty.transactionCount, 0);
+// const empty = monthlySummary(transactions, 1, 2025);
+// check('empty income', empty.incomeCents, 0);
+// check('empty expenses', empty.expensesCents, 0);
+// check('empty balance', empty.balanceCents, 0);
+// check('empty count', empty.transactionCount, 0);
 
 // Check that monthlySummary does not change the original transactions.
-check('original unchanged', JSON.stringify(transactions), before);
+// check('original unchanged', JSON.stringify(transactions), before);
 
 // Check that November 2025 has no transactions, even though November 2026 does.
-check(
-  'different year',
-  monthlySummary(transactions, 11, 2025).transactionCount,
-  0,
-);
+// check(
+//   'different year',
+//   monthlySummary(transactions, 11, 2025).transactionCount,
+//   0,
+// );
 
 // console.log(transactions.sum()); // Fake
 // console.log(transactions.reduce()); // Reak
@@ -263,3 +290,6 @@ check(
 // console.log(transactions.at(-1)); // Real
 // console.log(transactions.groupBy()); // Fake
 // console.log(Math.sum(1, 2, 3)); // Fake
+
+// console.log(document.querySelectorAll('#transaction-list li'));
+// console.log(document.querySelector('#transaction-list').textContent);

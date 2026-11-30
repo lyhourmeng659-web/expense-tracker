@@ -55,25 +55,6 @@ function filterByType(list, type) {
   return list.filter((tx) => tx.type === type);
 }
 
-// Returns the total income, total expenses, remaining balance, and transaction count.
-function summarize(list) {
-  const incomeCents = totalCents(filterByType(list, 'income'));
-  const expenseCents = totalCents(filterByType(list, 'expense'));
-  return {
-    incomeCents: incomeCents,
-    expenseCents: expenseCents,
-    balanceCents: incomeCents - expenseCents,
-  };
-}
-
-// Returns a new transaction list with the transaction added.
-function addTransaction(list, tx) {
-  return [...list, tx];
-}
-
-// Creates a new array containing the note from each transaction.
-const notes = transactions.map((tx) => tx.note);
-
 // Returns the largest expense transaction, or null if there are no expenses.
 function biggestExpense(list) {
   const expenses = filterByType(list, 'expense');
@@ -95,6 +76,23 @@ function totalByCategory(list) {
 // Returns the total amount of all expense transactions in the list.
 function totalExpense(list) {
   return totalCents(filterByType(list, 'expense'));
+}
+
+// Returns a new transaction list with the transaction added.
+function addTransaction(list, tx) {
+  return [...list, tx];
+}
+
+// Returns the total income, total expenses, remaining balance, and transaction count.
+function summarize(list) {
+  const incomeCents = totalCents(filterByType(list, 'income'));
+  const expenseCents = totalCents(filterByType(list, 'expense'));
+  return {
+    incomeCents: incomeCents,
+    expenseCents: expenseCents,
+    balanceCents: incomeCents - expenseCents,
+    transactionCount: transactions.length,
+  };
 }
 
 // Returns income, expense, and balance totals plus the transaction count for one month.
@@ -179,25 +177,83 @@ function renderSummary() {
 }
 renderSummary();
 
+// Show total expense group by category
+let categoryChart;
+
+function renderCategoryChart() {
+  const totalsByCategory = totalByCategory(transactions);
+
+  const labels = Object.keys(totalsByCategory);
+
+  const data = labels.map((category) => totalsByCategory[category] / 100);
+
+  const colorsByCategory = {
+    Food: '#ef4444',
+    Transport: '#facc15',
+    Study: '#3b82f6',
+    Other: '#a3a3a3',
+  };
+
+  const backgroundColor = labels.map(
+    (category) => colorsByCategory[category] || '#a3a3a3',
+  );
+
+  if (!categoryChart) {
+    const canvas = document.querySelector('#categoryChart');
+
+    categoryChart = new Chart(canvas, {
+      type: 'doughnut',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            data: data,
+            backgroundColor: backgroundColor,
+            borderColor: '#000',
+            borderWidth: 2,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right' },
+        },
+      },
+    });
+
+    return;
+  }
+
+  categoryChart.data.labels = labels;
+  categoryChart.data.datasets[0].data = data;
+  categoryChart.data.datasets[0].backgroundColor = backgroundColor;
+  categoryChart.update();
+}
+renderCategoryChart();
+
 // Listen for expense form submissions and add the new expense to the transaction list.
 const expenseForm = document.querySelector('#expense-form');
+const messageEl = document.querySelector('#form-message');
+console.log(messageEl);
 expenseForm.addEventListener('submit', (event) => {
   event.preventDefault();
 
   const note = document.querySelector('#note').value.trim();
   if (!note) {
-    console.log('Note is empty!');
+    messageEl.textContent = 'Please write a note.';
     return;
   }
 
   const amount = document.querySelector('#amount').value;
   const amountCents = Math.round(Number(amount) * 100);
   if (amount === '') {
-    console.log('Amount is empty!');
+    messageEl.textContent = 'Amount must be greater than 0';
     return;
   }
   if (amountCents <= 0) {
-    console.log('Amount must be greater than 0');
+    messageEl.textContent = 'Amount must be greater than 0';
     return;
   }
 
@@ -214,9 +270,13 @@ expenseForm.addEventListener('submit', (event) => {
     amountCents: amountCents,
   };
 
+  // Clear message after successfull validation
+  messageEl.textContent = '';
+
   transactions = addTransaction(transactions, newTransaction);
   renderTransactions();
   renderSummary();
+  renderCategoryChart();
   expenseForm.reset();
 });
 

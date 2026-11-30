@@ -114,8 +114,8 @@
                     <button type="submit"
                         class="mt-5 w-full cursor-pointer border-2 border-black bg-neutral-900 p-2 font-semibold text-white shadow-[4px_4px_0_#000] hover:bg-neutral-700">Add</button>
                 </form>
+                <p id="form-message" class="mt-2 text-sm font-semibold text-red-600"></p>
             </section>
-            <p id="form-message"></p>
         </div>
     </main>
 
@@ -130,26 +130,6 @@
             </div>
         </section>
     </footer>
-
-    <script>
-        Chart.defaults.color = '#171717';
-        Chart.defaults.font.weight = 'bold';
-        const common = { responsive: true, maintainAspectRatio: false };
-
-        new Chart(document.getElementById('categoryChart'), {
-            type: 'doughnut',
-            data: {
-                labels: ['Food', 'Transport', 'Study'],
-                datasets: [{
-                    data: [4.5, 1.5, 3],
-                    backgroundColor: ['#ef4444', '#facc15', '#3b82f6'],
-                    borderColor: '#000',
-                    borderWidth: 2
-                }]
-            },
-            options: { ...common, plugins: { legend: { position: 'right' } } }
-        });
-    </script>
 </body>
 
 </html>

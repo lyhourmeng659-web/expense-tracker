@@ -112,18 +112,29 @@ function monthlySummary(list, month, year) {
   };
 }
 
+let selectedCategory = 'All';
+
 // Renders the transactions in the list with their category and formatted amount.
-function renderTransactions() {
+function renderTransactions(category = 'All') {
   const transactionList = document.querySelector('#transaction-list');
+
   // Clear old row out of list
   transactionList.replaceChildren();
+
+  // Transactions to display, filtered by category unless "All" is selected.
+  const visibleTransactions =
+    category === 'All'
+      ? transactions
+      : filterByCategory(transactions, category);
+
   const categoryColors = {
     Food: 'bg-red-200',
     Transport: 'bg-yellow-200',
     Study: 'bg-blue-200',
     Other: 'bg-neutral-200',
   };
-  transactions.forEach((tx) => {
+
+  visibleTransactions.forEach((tx) => {
     // Create <li>
     const li = document.createElement('li');
     li.className =
@@ -153,7 +164,47 @@ function renderTransactions() {
     transactionList.appendChild(li);
   });
 }
-renderTransactions();
+
+const categoryFilter = document.querySelector('#category-filter');
+categoryFilter.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-category]');
+
+  if (!button) {
+    return;
+  }
+
+  selectedCategory = button.dataset.category;
+
+  // Update active button
+  categoryFilter.querySelectorAll('button').forEach((btn) => {
+    const isActive = btn === button;
+    btn.setAttribute('aria-pressed', String(isActive));
+
+    const inactiveColors = [
+      'bg-red-200',
+      'bg-yellow-200',
+      'bg-blue-200',
+      'bg-neutral-200',
+    ];
+    btn.classList.remove(...inactiveColors, 'bg-neutral-900', 'text-white');
+
+    if (isActive) {
+      btn.classList.add('bg-neutral-900', 'text-white');
+    } else {
+      const colors = {
+        All: 'bg-neutral-200',
+        Food: 'bg-red-200',
+        Transport: 'bg-yellow-200',
+        Study: 'bg-blue-200',
+        Other: 'bg-neutral-200',
+      };
+      btn.classList.add(colors[btn.dataset.category], 'text-neutral-900');
+    }
+  });
+  renderTransactions(selectedCategory);
+});
+
+renderTransactions(selectedCategory);
 
 // Updates the income, expense, balance, and biggest-expense summary values.
 function renderSummary() {
@@ -236,7 +287,6 @@ renderCategoryChart();
 // Listen for expense form submissions and add the new expense to the transaction list.
 const expenseForm = document.querySelector('#expense-form');
 const messageEl = document.querySelector('#form-message');
-console.log(messageEl);
 expenseForm.addEventListener('submit', (event) => {
   event.preventDefault();
 

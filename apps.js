@@ -4,7 +4,7 @@ let transactions = [
     id: 1,
     note: 'Salary',
     date: '2026-11-01',
-    category: 'Income',
+    category: 'Salary',
     type: 'income',
     amountCents: 30000,
   },
@@ -115,57 +115,133 @@ function monthlySummary(list, month, year) {
 let selectedCategory = 'All';
 let selectedType = 'All';
 
-// Renders the transactions in the list with their category and formatted amount.
+// Categories available for each transaction type.
+const categoriesByType = {
+  income: ['Salary', 'Freelance', 'Business', 'Gift'],
+  expense: ['Food', 'Transport', 'Study', 'Other'],
+};
+
+// Renders transactions with note, category, type, date, and amount.
 function renderTransactions(category = selectedCategory, type = selectedType) {
   const transactionList = document.querySelector('#transaction-list');
 
-  // Clear old row out of list
+  // Remove previously rendered transactions.
   transactionList.replaceChildren();
 
   let visibleTransactions = transactions;
 
-  if (category != 'All') {
+  // Apply category filter.
+  if (category !== 'All') {
     visibleTransactions = filterByCategory(visibleTransactions, category);
   }
 
-  if (type != 'All') {
+  // Apply type filter.
+  if (type !== 'All') {
     visibleTransactions = filterByType(visibleTransactions, type);
   }
 
+  // Show an empty state when there are no matching transactions.
+  if (visibleTransactions.length === 0) {
+    const emptyItem = document.createElement('li');
+    emptyItem.className = 'py-10 text-center';
+
+    const emptyTitle = document.createElement('p');
+    emptyTitle.className = 'font-bold text-neutral-900';
+
+    const emptyDescription = document.createElement('p');
+    emptyDescription.className = 'mt-1 text-sm text-neutral-600';
+
+    if (transactions.length === 0) {
+      emptyTitle.textContent = 'No transactions yet';
+      emptyDescription.textContent =
+        'Start tracking your money by adding your first transaction.';
+    } else {
+      emptyTitle.textContent = 'No matching transactions';
+      emptyDescription.textContent =
+        'Try changing your filters to see more transactions.';
+    }
+
+    emptyItem.append(emptyTitle, emptyDescription);
+    transactionList.appendChild(emptyItem);
+    return;
+  }
+
+  // Category badge colors.
   const categoryColors = {
     Food: 'bg-red-200',
     Transport: 'bg-yellow-200',
     Study: 'bg-blue-200',
     Other: 'bg-neutral-200',
+    Income: 'bg-green-200',
   };
 
   visibleTransactions.forEach((tx) => {
-    // Create <li>
     const li = document.createElement('li');
     li.className =
-      'mb-2 flex flex-col gap-1 border-2 border-black bg-white px-4 py-3 sm:flex-row sm:justify-between sm:gap-3';
-    // Create <span> for tx.note
-    const span = document.createElement('span');
-    span.className = 'flex-1 font-semibold';
-    const categorySpan = document.createElement('span');
-    categorySpan.className =
-      'self-center border-2 border-black px-2 py-0.5 text-xs font-bold text-neutral-900';
-    categorySpan.classList.add(categoryColors[tx.category] || 'bg-neutral-200');
-    const amountSpan = document.createElement('span');
-    amountSpan.className = 'font-bold';
-    // Put tx.note into span by textContent
-    span.textContent = tx.note;
-    categorySpan.textContent = tx.category;
-    const amount = formatMoney(Math.abs(tx.amountCents));
-    amountSpan.textContent = tx.type === 'income' ? `+${amount}` : `-${amount}`;
-    amountSpan.classList.add(
-      tx.type === 'income' ? 'text-green-700' : 'text-red-700',
+      'flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between';
+
+    // Left side: note, category, and type.
+    const details = document.createElement('div');
+    details.className = 'min-w-0 flex-1';
+
+    const note = document.createElement('p');
+    note.className = 'break-words font-bold text-neutral-900';
+    note.textContent = tx.note;
+
+    const labels = document.createElement('div');
+    labels.className = 'mt-2 flex flex-wrap items-center gap-2';
+
+    const categoryBadge = document.createElement('span');
+    categoryBadge.className =
+      'border border-black px-2 py-0.5 text-xs font-bold text-neutral-900';
+    categoryBadge.classList.add(
+      categoryColors[tx.category] || 'bg-neutral-200',
     );
-    // Put span into li.......
-    li.appendChild(span);
-    li.appendChild(categorySpan);
-    li.appendChild(amountSpan);
-    // Put li into list
+    categoryBadge.textContent = tx.category;
+
+    const typeBadge = document.createElement('span');
+    typeBadge.className = 'border border-black px-2 py-0.5 text-xs font-bold';
+
+    if (tx.type === 'income') {
+      typeBadge.classList.add('bg-green-100', 'text-green-800');
+      typeBadge.textContent = 'Income';
+    } else {
+      typeBadge.classList.add('bg-red-100', 'text-red-800');
+      typeBadge.textContent = 'Expense';
+    }
+
+    labels.append(categoryBadge, typeBadge);
+    details.append(note, labels);
+
+    // Middle: transaction date.
+    const date = document.createElement('time');
+    date.className = 'text-sm text-neutral-500 sm:min-w-24';
+
+    const dateValue = new Date(`${tx.date}T00:00:00`);
+    date.dateTime = tx.date;
+    date.textContent = Number.isNaN(dateValue.getTime())
+      ? tx.date
+      : dateValue.toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
+
+    // Right side: transaction amount.
+    const amount = document.createElement('p');
+    amount.className = 'shrink-0 font-extrabold sm:text-right';
+
+    const formattedAmount = formatMoney(Math.abs(tx.amountCents));
+
+    if (tx.type === 'income') {
+      amount.textContent = `+${formattedAmount}`;
+      amount.classList.add('text-green-700');
+    } else {
+      amount.textContent = `-${formattedAmount}`;
+      amount.classList.add('text-red-700');
+    }
+
+    li.append(details, date, amount);
     transactionList.appendChild(li);
   });
 }
@@ -175,20 +251,23 @@ const typeFilter = document.querySelector('#type-filter');
 typeFilter.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-type]');
 
-  if (!button) {
-    return;
-  }
+  if (!button) return;
 
   selectedType = button.dataset.type;
 
-  // Update active button
   typeFilter.querySelectorAll('button').forEach((btn) => {
     const isActive = btn === button;
 
     btn.setAttribute('aria-pressed', String(isActive));
 
-    // Reset active styles
-    btn.classList.remove('bg-neutral-900', 'text-white');
+    // Reset all color styles so only one background/text class is ever applied
+    btn.classList.remove(
+      'bg-neutral-900',
+      'text-white',
+      'bg-green-200',
+      'bg-red-200',
+      'text-neutral-900',
+    );
 
     if (isActive) {
       btn.classList.add('bg-neutral-900', 'text-white');
@@ -203,11 +282,72 @@ typeFilter.addEventListener('click', (event) => {
     }
   });
 
+  renderCategoryFilter();
   renderTransactions(selectedCategory, selectedType);
 });
 
 // Filter transactions by category and update the active category button styles.
 const categoryFilter = document.querySelector('#category-filter');
+function renderCategoryFilter() {
+  const incomeCategories = categoriesByType.income;
+  const expenseCategories = categoriesByType.expense;
+
+  let categories = [];
+
+  if (selectedType === 'income') {
+    categories = incomeCategories;
+  } else if (selectedType === 'expense') {
+    categories = expenseCategories;
+  } else {
+    categories = [...new Set([...incomeCategories, ...expenseCategories])];
+  }
+
+  // If the current category is unavailable for this type, reset to All.
+  if (selectedCategory !== 'All' && !categories.includes(selectedCategory)) {
+    selectedCategory = 'All';
+  }
+
+  categoryFilter.replaceChildren();
+
+  const categoryOptions = ['All', ...categories];
+
+  const categoryColors = {
+    Food: 'bg-red-200',
+    Transport: 'bg-yellow-200',
+    Study: 'bg-blue-200',
+    Salary: 'bg-green-200',
+    Freelance: 'bg-green-200',
+    Business: 'bg-green-200',
+    Gift: 'bg-green-200',
+    Other: 'bg-neutral-200',
+  };
+
+  categoryOptions.forEach((category) => {
+    const button = document.createElement('button');
+    const isActive = category === selectedCategory;
+
+    button.type = 'button';
+    button.dataset.category = category;
+    button.setAttribute('aria-pressed', String(isActive));
+    button.textContent = category;
+
+    button.className =
+      'cursor-pointer border-2 border-black px-3 py-1.5 text-sm font-bold shadow-[3px_3px_0_#000]';
+
+    if (isActive) {
+      button.classList.add('bg-neutral-900', 'text-white');
+    } else {
+      button.classList.add(
+        categoryColors[category] || 'bg-neutral-200',
+        'text-neutral-900',
+      );
+    }
+
+    categoryFilter.appendChild(button);
+  });
+}
+
+// Handle clicks on category buttons.
 categoryFilter.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-category]');
 
@@ -217,35 +357,12 @@ categoryFilter.addEventListener('click', (event) => {
 
   selectedCategory = button.dataset.category;
 
-  // Update active button
-  categoryFilter.querySelectorAll('button').forEach((btn) => {
-    const isActive = btn === button;
-    btn.setAttribute('aria-pressed', String(isActive));
-
-    const inactiveColors = [
-      'bg-red-200',
-      'bg-yellow-200',
-      'bg-blue-200',
-      'bg-neutral-200',
-    ];
-    btn.classList.remove(...inactiveColors, 'bg-neutral-900', 'text-white');
-
-    if (isActive) {
-      btn.classList.add('bg-neutral-900', 'text-white');
-    } else {
-      const colors = {
-        All: 'bg-neutral-200',
-        Food: 'bg-red-200',
-        Transport: 'bg-yellow-200',
-        Study: 'bg-blue-200',
-        Other: 'bg-neutral-200',
-      };
-      btn.classList.add(colors[btn.dataset.category], 'text-neutral-900');
-    }
-  });
+  renderCategoryFilter();
   renderTransactions(selectedCategory, selectedType);
 });
-renderTransactions(selectedCategory, selectedType);
+
+// Create the initial category buttons.
+renderCategoryFilter();
 
 // Updates the income, expense, balance, and biggest-expense summary values.
 function renderSummary() {
@@ -325,9 +442,72 @@ function renderCategoryChart() {
 }
 renderCategoryChart();
 
+// Form type is separate from the transaction list filter.
+let formTransactionType = 'expense';
+
+const formTypeSelector = document.querySelector('#form-type-selector');
+const categorySelect = document.querySelector('#category');
+
+// Updates the selected type button and the available categories
+function setFormTransactionType(type) {
+  formTransactionType = type;
+
+  // Update selected button styles and accessibility state.
+  formTypeSelector
+    .querySelectorAll('button[data-form-type]')
+    .forEach((button) => {
+      const isActive = button.dataset.formType === type;
+
+      button.setAttribute('aria-pressed', String(isActive));
+
+      button.classList.remove(
+        'bg-green-600',
+        'bg-green-100',
+        'text-green-900',
+        'bg-red-600',
+        'bg-red-100',
+        'text-red-900',
+        'text-white',
+      );
+
+      if (isActive && type === 'income') {
+        button.classList.add('bg-green-600', 'text-white');
+      } else if (isActive && type === 'expense') {
+        button.classList.add('bg-red-600', 'text-white');
+      } else if (type === 'income') {
+        button.classList.add('bg-green-100', 'text-green-900');
+      } else {
+        button.classList.add('bg-red-100', 'text-red-900');
+      }
+    });
+
+  // Replace the category options for the selected type.
+  categorySelect.replaceChildren();
+
+  categoriesByType[type].forEach((category) => {
+    const options = document.createElement('option');
+    options.value = category;
+    options.textContent = category;
+    categorySelect.appendChild(options);
+  });
+}
+
+// Handle clicks on the Income / Expense buttons.
+formTypeSelector.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-form-type]');
+  if (!button) {
+    return;
+  }
+  setFormTransactionType(button.dataset.formType);
+});
+
+// Initialize the form with Expense selected.
+setFormTransactionType(formTransactionType);
+
 // Listen for expense form submissions and add the new expense to the transaction list.
 const expenseForm = document.querySelector('#expense-form');
 const messageEl = document.querySelector('#form-message');
+
 expenseForm.addEventListener('submit', (event) => {
   event.preventDefault();
 
@@ -340,16 +520,15 @@ expenseForm.addEventListener('submit', (event) => {
   const amount = document.querySelector('#amount').value;
   const amountCents = Math.round(Number(amount) * 100);
   if (amount === '') {
-    messageEl.textContent = 'Amount must be greater than 0';
+    messageEl.textContent = 'Please write a amount.';
     return;
   }
   if (amountCents <= 0) {
-    messageEl.textContent = 'Amount must be greater than 0';
+    messageEl.textContent = 'Amount must be greater than 0.';
     return;
   }
 
-  const category = document.querySelector('#category').value;
-
+  const category = categorySelect.value;
   const date = new Date().toISOString().slice(0, 10);
 
   const newTransaction = {
@@ -357,19 +536,26 @@ expenseForm.addEventListener('submit', (event) => {
     note: note,
     date: date,
     category: category,
-    type: 'expense',
+    type: formTransactionType,
     amountCents: amountCents,
   };
 
-  // Clear message after successfull validation
+  // Clear the message after successfull validation.
   messageEl.textContent = '';
 
   transactions = addTransaction(transactions, newTransaction);
+
+  // Re-render the list, summary, and chart.
   renderTransactions(selectedCategory, selectedType);
   renderSummary();
   renderCategoryChart();
+
+  // Clear the form and return it to its default Expense state.
   expenseForm.reset();
+  setFormTransactionType('expense');
 });
+
+renderTransactions(selectedCategory, selectedType);
 
 // Checks whether the actual value matches the expected value and logs the result.
 function check(name, actual, expected) {

@@ -41,6 +41,28 @@
 
         <!-- Recent Content -->
         <section class="mb-6">
+            <!-- Filter by type -->
+            <p id="type-filter-label" class="mb-2 font-bold">
+                Filter by type:
+            </p>
+
+            <div id="type-filter" role="group" aria-labelledby="type-filter-label" class="mb-4 flex flex-wrap gap-2">
+                <button type="button" data-type="All" aria-pressed="true"
+                    class="cursor-pointer border-2 border-black bg-neutral-900 px-3 py-1 text-sm font-bold text-white shadow-[3px_3px_0_#000]">
+                    All Types
+                </button>
+
+                <button type="button" data-type="income" aria-pressed="false"
+                    class="cursor-pointer border-2 border-black bg-green-200 px-3 py-1 text-sm font-bold text-neutral-900 shadow-[3px_3px_0_#000]">
+                    Income
+                </button>
+
+                <button type="button" data-type="expense" aria-pressed="false"
+                    class="cursor-pointer border-2 border-black bg-red-200 px-3 py-1 text-sm font-bold text-neutral-900 shadow-[3px_3px_0_#000]">
+                    Expense
+                </button>
+            </div>
+
             <!-- Filter by category -->
             <p id="category-filter-label" class="mb-2 font-bold">Filter by category:</p>
             <div id="category-filter" role="group" aria-labelledby="category-filter-label"

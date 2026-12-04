@@ -386,7 +386,7 @@ function renderSummary() {
 }
 renderSummary();
 
-// Show total expense group by category
+// Render expense totals by cateogry using a doughnut chart.
 let categoryChart;
 
 function renderCategoryChart() {
@@ -395,6 +395,29 @@ function renderCategoryChart() {
   const labels = Object.keys(totalsByCategory);
 
   const data = labels.map((category) => totalsByCategory[category] / 100);
+
+  const chartContainer = document.querySelector('#category-chart-container');
+  const emptyState = document.querySelector('#category-chart-empty');
+
+  // Show an empty state when there are no expenses.
+  if (labels.length === 0) {
+    chartContainer.classList.add('hidden');
+    emptyState.classList.remove('hidden');
+    emptyState.classList.add('flex');
+
+    // Clear existing chart data if a chart already exists.
+    if (categoryChart) {
+      categoryChart.data.labels = [];
+      categoryChart.data.datasets[0].data = [];
+      categoryChart.update();
+    }
+    return;
+  }
+
+  // Show the chart when expenses data is available.
+  emptyState.classList.add('hidden');
+  emptyState.classList.remove('flex');
+  chartContainer.classList.remove('hidden');
 
   const colorsByCategory = {
     Food: '#ef4444',
@@ -407,6 +430,7 @@ function renderCategoryChart() {
     (category) => colorsByCategory[category] || '#a3a3a3',
   );
 
+  // Create the chart only once.
   if (!categoryChart) {
     const canvas = document.querySelector('#categoryChart');
 
@@ -427,7 +451,7 @@ function renderCategoryChart() {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'right' },
+          legend: { position: 'bottom' },
         },
       },
     });
@@ -435,6 +459,7 @@ function renderCategoryChart() {
     return;
   }
 
+  // Update the existing chart instead of creating another one.
   categoryChart.data.labels = labels;
   categoryChart.data.datasets[0].data = data;
   categoryChart.data.datasets[0].backgroundColor = backgroundColor;

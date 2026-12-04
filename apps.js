@@ -455,23 +455,20 @@ function setFormTransactionType(type) {
       button.setAttribute('aria-pressed', String(isActive));
 
       button.classList.remove(
-        'bg-green-600',
-        'bg-green-100',
-        'text-green-900',
-        'bg-red-600',
-        'bg-red-100',
-        'text-red-900',
+        'bg-green-700',
+        'bg-red-700',
+        'bg-white',
         'text-white',
+        'text-neutral-900',
       );
 
       if (isActive && type === 'income') {
-        button.classList.add('bg-green-600', 'text-white');
+        button.classList.add('bg-green-700', 'text-white');
       } else if (isActive && type === 'expense') {
-        button.classList.add('bg-red-600', 'text-white');
-      } else if (type === 'income') {
-        button.classList.add('bg-green-100', 'text-green-900');
+        button.classList.add('bg-red-700', 'text-white');
       } else {
-        button.classList.add('bg-red-100', 'text-red-900');
+        // Inactive buttons always stay neutral.
+        button.classList.add('bg-white', 'text-neutral-900');
       }
     });
 
@@ -504,6 +501,9 @@ const messageEl = document.querySelector('#form-message');
 
 expenseForm.addEventListener('submit', (event) => {
   event.preventDefault();
+
+  // Show validation messages in the error color.
+  messageEl.classList.replace('text-green-700', 'text-red-700');
 
   const note = document.querySelector('#note').value.trim();
   if (!note) {
@@ -547,6 +547,10 @@ expenseForm.addEventListener('submit', (event) => {
   // Clear the form and return it to its default Expense state.
   expenseForm.reset();
   setFormTransactionType('expense');
+
+  // Show the success message after the form is reset so it stays visible.
+  messageEl.classList.replace('text-red-700', 'text-green-700');
+  messageEl.textContent = 'Transaction added successfully.';
 });
 
 renderTransactions(selectedCategory, selectedType);

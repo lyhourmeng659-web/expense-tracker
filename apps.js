@@ -367,6 +367,18 @@ function renderCategoryChart() {
 
   const chartContainer = document.querySelector('#category-chart-container');
   const emptyState = document.querySelector('#category-chart-empty');
+  const canvas = document.querySelector('#categoryChart');
+
+  // Describe the chart for screen readers, using the same totals the chart shows.
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute(
+    'aria-label',
+    labels.length === 0
+      ? 'Expenses by category: no expense data yet.'
+      : `Expenses by category: ${labels
+          .map((category) => `${category}: ${formatMoney(totalsByCategory[category])}`)
+          .join(', ')}.`,
+  );
 
   // Show an empty state when there are no expenses.
   if (labels.length === 0) {
@@ -389,10 +401,10 @@ function renderCategoryChart() {
   chartContainer.classList.remove('hidden');
 
   const colorsByCategory = {
-    Food: '#ef4444',
-    Transport: '#facc15',
-    Study: '#3b82f6',
-    Other: '#a3a3a3',
+    Food: '#0F766E',
+    Transport: '#FACC15',
+    Study: '#57534E',
+    Other: '#D6D3D1',
   };
 
   const backgroundColor = labels.map(
@@ -401,7 +413,10 @@ function renderCategoryChart() {
 
   // Create the chart only once.
   if (!categoryChart) {
-    const canvas = document.querySelector('#categoryChart');
+    // Skip the chart animation when the user prefers reduced motion.
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
 
     categoryChart = new Chart(canvas, {
       type: 'doughnut',
@@ -419,8 +434,24 @@ function renderCategoryChart() {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        // 1000ms is the Chart.js default, so normal motion is unchanged.
+        animation: { duration: prefersReducedMotion ? 0 : 1000 },
         plugins: {
-          legend: { position: 'bottom' },
+          legend: {
+            position: 'bottom',
+            labels: {
+              // Match the dashboard: Tailwind's default sans font, near-black text, small square markers.
+              color: '#171717',
+              font: {
+                family:
+                  "ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
+                size: 13,
+                weight: '600',
+              },
+              boxWidth: 12,
+              boxHeight: 12,
+            },
+          },
         },
       },
     });

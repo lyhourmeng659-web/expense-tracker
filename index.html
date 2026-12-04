@@ -33,7 +33,7 @@
                 <p class="mt-1 text-sm text-neutral-600">Your financial summary</p>
             </div>
 
-            <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div class="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 lg:grid-cols-4">
                 <!-- Balance Card -->
                 <div
                     class="flex min-w-0 items-center gap-3 rounded-lg border-2 border-black bg-white p-3 shadow-[4px_4px_0_#000] sm:gap-4 sm:p-5">
@@ -240,18 +240,18 @@
                         <h2 class="text-xl font-extrabold">Spending trends</h2>
                         <p class="mt-1 text-sm text-neutral-600">See where your money goes</p>
                     </div>
-                    <div class="border-2 border-black bg-white p-4 shadow-[4px_4px_0_#000]">
+                    <div class="rounded-lg border-2 border-black bg-white p-4 shadow-[4px_4px_0_#000] sm:p-5">
                         <p class="mb-3 font-bold">By Category</p>
                         <!-- Empty State: shown when there are no expenses -->
                         <div id="category-chart-empty"
-                            class="hidden min-h-48 flex-col items-center justify-center text-center">
+                            class="hidden min-h-56 flex-col items-center justify-center text-center sm:min-h-64">
                             <p class="font-bold text-neutral-900">No expenses yet</p>
                             <p class="mt-1 max-w-xs text-sm text-neutral-600">
                                 Add an expense to see your spending breakdown by category.
                             </p>
                         </div>
                         <!-- Doughnut Chart -->
-                        <div id="category-chart-container" class="relative h-48">
+                        <div id="category-chart-container" class="relative h-56 sm:h-64">
                             <canvas id="categoryChart"></canvas>
                         </div>
                     </div>
@@ -271,7 +271,7 @@
 
             <!-- GitHub Link -->
             <a href="https://github.com/lyhourmeng659-web/expense-tracker" target="_blank" ref="noopener noreferrer"
-                class="inline-block border border-white/40 px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">View
+                class="inline-block rounded-md border border-white/40 px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">View
                 my Github</a>
         </div>
     </footer>

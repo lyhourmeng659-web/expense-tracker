@@ -166,19 +166,10 @@ function renderTransactions(category = selectedCategory, type = selectedType) {
     return;
   }
 
-  // Category badge colors.
-  const categoryColors = {
-    Food: 'bg-red-200',
-    Transport: 'bg-yellow-200',
-    Study: 'bg-blue-200',
-    Other: 'bg-neutral-200',
-    Income: 'bg-green-200',
-  };
-
   visibleTransactions.forEach((tx) => {
     const li = document.createElement('li');
     li.className =
-      'flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between';
+      'flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between';
 
     // Left side: note, category, and type.
     const details = document.createElement('div');
@@ -193,14 +184,11 @@ function renderTransactions(category = selectedCategory, type = selectedType) {
 
     const categoryBadge = document.createElement('span');
     categoryBadge.className =
-      'border border-black px-2 py-0.5 text-xs font-bold text-neutral-900';
-    categoryBadge.classList.add(
-      categoryColors[tx.category] || 'bg-neutral-200',
-    );
+      'rounded-md bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-700';
     categoryBadge.textContent = tx.category;
 
     const typeBadge = document.createElement('span');
-    typeBadge.className = 'border border-black px-2 py-0.5 text-xs font-bold';
+    typeBadge.className = 'rounded-md px-2 py-0.5 text-xs font-bold';
 
     if (tx.type === 'income') {
       typeBadge.classList.add('bg-green-100', 'text-green-800');
@@ -229,7 +217,8 @@ function renderTransactions(category = selectedCategory, type = selectedType) {
 
     // Right side: transaction amount.
     const amount = document.createElement('p');
-    amount.className = 'shrink-0 font-extrabold sm:text-right';
+    amount.className =
+      'shrink-0 font-extrabold tabular-nums sm:min-w-24 sm:text-right';
 
     const formattedAmount = formatMoney(Math.abs(tx.amountCents));
 
@@ -273,12 +262,6 @@ typeFilter.addEventListener('click', (event) => {
       btn.classList.add('bg-neutral-900', 'text-white');
     } else {
       btn.classList.add('text-neutral-900');
-
-      if (btn.dataset.type === 'income') {
-        btn.classList.add('bg-green-200');
-      } else if (btn.dataset.type === 'expense') {
-        btn.classList.add('bg-red-200');
-      }
     }
   });
 
@@ -311,17 +294,6 @@ function renderCategoryFilter() {
 
   const categoryOptions = ['All', ...categories];
 
-  const categoryColors = {
-    Food: 'bg-red-200',
-    Transport: 'bg-yellow-200',
-    Study: 'bg-blue-200',
-    Salary: 'bg-green-200',
-    Freelance: 'bg-green-200',
-    Business: 'bg-green-200',
-    Gift: 'bg-green-200',
-    Other: 'bg-neutral-200',
-  };
-
   categoryOptions.forEach((category) => {
     const button = document.createElement('button');
     const isActive = category === selectedCategory;
@@ -332,15 +304,12 @@ function renderCategoryFilter() {
     button.textContent = category;
 
     button.className =
-      'cursor-pointer border-2 border-black px-3 py-1.5 text-sm font-bold shadow-[3px_3px_0_#000]';
+      'cursor-pointer rounded-full border-2 border-black px-3 py-1 text-sm font-semibold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black';
 
     if (isActive) {
       button.classList.add('bg-neutral-900', 'text-white');
     } else {
-      button.classList.add(
-        categoryColors[category] || 'bg-neutral-200',
-        'text-neutral-900',
-      );
+      button.classList.add('bg-white', 'text-neutral-900');
     }
 
     categoryFilter.appendChild(button);

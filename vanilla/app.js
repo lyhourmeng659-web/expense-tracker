@@ -376,7 +376,10 @@ function renderCategoryChart() {
     labels.length === 0
       ? 'Expenses by category: no expense data yet.'
       : `Expenses by category: ${labels
-          .map((category) => `${category}: ${formatMoney(totalsByCategory[category])}`)
+          .map(
+            (category) =>
+              `${category}: ${formatMoney(totalsByCategory[category])}`,
+          )
           .join(', ')}.`,
   );
 

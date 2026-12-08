@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Counter App</title>
+
+</head>
+<style>
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background: #ffe75c;
+        font-family: Arial, Helvetica, sans-serif;
+    }
+
+    div {
+        max-width: 420px;
+        margin: 60px auto;
+        padding: 32px;
+        text-align: center;
+        background: #ffffff;
+        border: 4px solid #111111;
+        border-radius: 16px;
+        box-shadow: 10px 10px 0 #111111;
+    }
+
+    h1 {
+        margin-top: 0;
+        color: #111111;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+    }
+
+    p {
+        color: #111111;
+        font-size: 1.2rem;
+        font-weight: 800;
+    }
+
+    button {
+        margin: 8px 4px;
+        padding: 10px 18px;
+        border: 3px solid #111111;
+        border-radius: 8px;
+        background: #ff6b6b;
+        color: #111111;
+        font-size: 1rem;
+        font-weight: 900;
+        cursor: pointer;
+        box-shadow: 5px 5px 0 #111111;
+    }
+
+    button:hover {
+        background: #6cdb5b;
+        transform: translate(2px, 2px);
+        box-shadow: 3px 3px 0 #111111;
+    }
+
+    button:active {
+        transform: translate(5px, 5px);
+        box-shadow: none;
+    }
+</style>
+
+<body>
+    <!-- សរសេរ Vue Counter Code។ -->
+    <div id="app">
+        <h1>Click Counter</h1>
+        <p>{{ count }}</p>
+        <button @click="count = count + 1">+</button>
+
+        <!-- បន្ថែម Reset Button។ -->
+        <button @click="count = 0">Reset</button>
+
+        <!-- បន្ថែម v-if ដើម្បីបង្ហាញសារ នៅពេល Count ធំជាង ឬស្មើ 5។ -->
+        <p v-if="count >= 5">That is a lot of clicks!</p>
+        <!-- Commit កូដទៅ Git។ -->
+    </div>
+
+    <!-- Load Vue 3 from the CDN. -->
+    <script src="https://unpkg.com/vue@3.5.13/dist/vue.global.prod.js"></script>
+    <script>
+        // Import Vue's app creator and reactive state helper from the global Vue object.
+        const { createApp, ref } = Vue;
+
+        // Create the counter app with a reactive count initialized to zero.
+        createApp({
+            setup() {
+                const count = ref(0);
+                return { count };
+            }
+        }).mount("#app");
+        // Mount the app to the element with id="app".
+    </script>
+</body>
+
+</html>

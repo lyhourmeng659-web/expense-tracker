@@ -1,0 +1,36 @@
+/** Returns the sum of transaction amounts in cents. */
+export function totalCents(list) {
+  return list.reduce((sum, tx) => sum + tx.amountCents, 0);
+}
+
+/** Returns transactions matching the specified category. */
+export function filterByCategory(list, category) {
+  return list.filter((tx) => tx.category === category);
+}
+
+/** Returns transactions matching the specified type. */
+export function filterByType(list, type) {
+  return list.filter((tx) => tx.type === type);
+}
+
+/** Calculates income, expenses, balance, and transaction count for a list. */
+export function summarize(list) {
+  const incomeCents = totalCents(filterByType(list, 'income'));
+  const expensesCents = totalCents(filterByType(list, 'expense'));
+  return {
+    incomeCents: incomeCents,
+    expensesCents: expensesCents,
+    balanceCents: incomeCents - expensesCents,
+    transactionCount: list.length,
+  };
+}
+
+/** Returns a new list with the transaction appended. */
+export function addTransaction(list, tx) {
+  return [...list, tx];
+}
+
+/** Returns a new list with the transaction matching the ID removed. */
+export function removeTransaction(list, id) {
+  return list.filter((tx) => tx.id !== id);
+}

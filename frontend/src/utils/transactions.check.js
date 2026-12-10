@@ -4,6 +4,7 @@ import {
   summarize,
   addTransaction,
   removeTransaction,
+  biggestExpense,
 } from './transactions.js';
 
 import { formatMoney } from './money.js';
@@ -12,14 +13,23 @@ const sampleTransactions = [
   {
     id: 1,
     note: 'Salary',
-    category: 'Income',
+    date: '2026-11-01',
+    category: 'Salary',
     type: 'income',
     amountCents: 30000,
   },
-  { id: 2, note: 'Lunch', category: 'Food', type: 'expense', amountCents: 450 },
+  {
+    id: 2,
+    note: 'Lunch',
+    date: '2026-11-05',
+    category: 'Food',
+    type: 'expense',
+    amountCents: 450,
+  },
   {
     id: 3,
     note: 'Bus',
+    date: '2026-11-12',
     category: 'Transport',
     type: 'expense',
     amountCents: 150,
@@ -27,6 +37,7 @@ const sampleTransactions = [
   {
     id: 4,
     note: 'Notebook',
+    date: '2026-10-28',
     category: 'Study',
     type: 'expense',
     amountCents: 300,
@@ -50,3 +61,5 @@ check('add gives 5', addTransaction(sampleTransactions, { id: 5 }).length, 5);
 check('original not changed', sampleTransactions.length, 4);
 check('remove gives 3', removeTransaction(sampleTransactions, 2).length, 3);
 check('format 450', formatMoney(450), '$4.50');
+check('biggest expense', biggestExpense(sampleTransactions).note, 'Lunch');
+check('empty expense', biggestExpense([]), null);

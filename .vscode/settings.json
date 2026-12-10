@@ -20,5 +20,6 @@
   "prettier.singleQuote": true,
   "prettier.semi": true,
   "prettier.tabWidth": 2,
-  "prettier.useTabs": false
+  "prettier.useTabs": false,
+  "liveServer.settings.port": 5501
 }

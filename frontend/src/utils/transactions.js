@@ -34,3 +34,19 @@ export function addTransaction(list, tx) {
 export function removeTransaction(list, id) {
   return list.filter((tx) => tx.id !== id);
 }
+
+/** Returns the transaction with the largest expense amount, or null if none exists. */
+export function biggestExpense(list) {
+  const expenses = filterByType(list, 'expense');
+
+  if (expenses.length === 0) {
+    return null;
+  }
+  const biggest = expenses.reduce((max, tx) => {
+    if (tx.amountCents > max.amountCents) {
+      return tx;
+    }
+    return max;
+  });
+  return biggest;
+}

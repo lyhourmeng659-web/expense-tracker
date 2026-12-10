@@ -1,92 +1,281 @@
 <script setup>
+import { computed, ref, watch } from 'vue';
+import TransactionList from '@/components/TransactionList.vue';
+import { formatMoney } from '@/utils/money';
+import {
+  summarize,
+  biggestExpense,
+  filterByType,
+  filterByCategory,
+} from '@/utils/transactions';
 import SummaryCard from '@/components/SummaryCard.vue';
-import { ref } from 'vue';
-import BaseCard from '@/components/BaseCard.vue';
 
-// Store all Summary Cards
-const summaryCards = ref([
+// Stores the list of income and expense transactions.
+const transactions = ref([
   {
     id: 1,
-    title: 'Balance',
-    amount: '$2,500.00',
-    type: 'balance',
+    note: 'Salary',
+    date: '2026-11-01',
+    category: 'Salary',
+    type: 'income',
+    amountCents: 30000,
   },
   {
     id: 2,
-    title: 'Income',
-    amount: '$3,000.00',
-    type: 'income',
+    note: 'Lunch',
+    date: '2026-11-05',
+    category: 'Food',
+    type: 'expense',
+    amountCents: 450,
   },
   {
     id: 3,
-    title: 'Expense',
-    amount: '$500.00',
+    note: 'Bus',
+    date: '2026-11-12',
+    category: 'Transport',
     type: 'expense',
+    amountCents: 150,
   },
   {
     id: 4,
-    title: 'Savings',
-    amount: '$1,200.00',
-    type: 'balance',
+    note: 'Notebook',
+    date: '2026-10-28',
+    category: 'Study',
+    type: 'expense',
+    amountCents: 300,
+  },
+  {
+    id: 5,
+    note: 'Freelance',
+    date: '2026-11-15',
+    category: 'Freelance',
+    type: 'income',
+    amountCents: 10000,
   },
 ]);
 
-// Store the selected card details
-const selectedCard = ref(null);
+// Computes the overall balance, income, and expenses from all transactions.
+const summary = computed(() => {
+  return summarize(transactions.value);
+});
 
-// Store delete request
-const deleteRequest = ref(null);
+// Finds the transaction with the largest expense amount.
+const biggestExpenseTransaction = computed(() => {
+  return biggestExpense(transactions.value);
+});
 
-// Handle event from Child
-function showCardDetails(card) {
-  selectedCard.value = card;
-}
+// Builds the summary card data for the overview section.
+const summaryCards = computed(() => [
+  {
+    id: 'balance',
+    title: 'Balance',
+    amount: formatMoney(summary.value.balanceCents),
+    type: 'balance',
+  },
+  {
+    id: 'income',
+    title: 'Income',
+    amount: formatMoney(summary.value.incomeCents),
+    type: 'income',
+  },
+  {
+    id: 'expense',
+    title: 'Expense',
+    amount: formatMoney(summary.value.expensesCents),
+    type: 'expense',
+  },
+  {
+    id: 'biggestExpense',
+    title: 'Biggest Expense',
+    amount: biggestExpenseTransaction.value
+      ? formatMoney(biggestExpenseTransaction.value.amountCents)
+      : '$0.00',
+    type: 'biggestExpense',
+  },
+]);
 
-function handleDelete(card) {
-  deleteRequest.value = card;
-}
+// Stores the currently selected transaction type and category filter.
+const selectedType = ref('all');
+const selectedCategory = ref('all');
+watch(selectedType, (newType, oldType) => {
+  selectedCategory.value = 'all';
+  console.log('Changed from:', oldType);
+  console.log('Changed to:', newType);
+});
+
+// Categories available for income transactions.
+const incomeCategories = ['Salary', 'Freelance', 'Business', 'Gift'];
+// Categories available for expense transactions.
+const expenseCategories = ['Food', 'Transport', 'Study', 'Other'];
+
+// Returns the categories relevant to the selected transaction type.
+const availableCategories = computed(() => {
+  if (selectedType.value === 'income') {
+    return incomeCategories;
+  }
+
+  if (selectedType.value === 'expense') {
+    return expenseCategories;
+  }
+
+  return [...incomeCategories, ...expenseCategories];
+});
+
+// Returns transactions filtered by the selected type and category.
+const filteredTransactions = computed(() => {
+  let result = transactions.value;
+
+  // Filter by Type
+  if (selectedType.value !== 'all') {
+    result = filterByType(result, selectedType.value);
+  }
+
+  // Filter by Category
+  if (selectedCategory.value !== 'all') {
+    result = filterByCategory(result, selectedCategory.value);
+  }
+  return result;
+});
 </script>
 
 <template>
-  <main>
-    <h1>My Expense Tracker - Vue 3</h1>
+  <main class="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6 lg:px-8">
+    <!-- Summary Cards -->
+    <section class="mb-8">
+      <!-- Overview Header -->
+      <div class="mb-4">
+        <h2 class="text-xl font-extrabold">Overview</h2>
+        <p class="mt-1 text-sm text-neutral-600">Your financial summary</p>
+      </div>
 
-    <!-- Render Summary Cards -->
-    <SummaryCard
-      v-for="card in summaryCards"
-      :key="card.id"
-      :title="card.title"
-      :amount="card.amount"
-      :type="card.type"
-      @view-details="showCardDetails"
-      @delete="handleDelete"
-    />
+      <div
+        class="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 lg:grid-cols-4"
+      >
+        <!-- Summary 4 Card -->
+        <SummaryCard
+          v-for="card in summaryCards"
+          :key="card.id"
+          :id="card.id"
+          :title="card.title"
+          :amount="card.amount"
+          :type="card.type"
+        />
+      </div>
+    </section>
 
-    <BaseCard v-if="selectedCard">
-      <template #header>
-        <h2>Selected Card Details</h2>
-      </template>
+    <!-- Dashboard Grid -->
+    <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+      <!-- Left Column: Transactions -->
+      <section class="min-w-0 lg:col-span-2">
+        <!-- Section Header -->
+        <div class="mb-5">
+          <h2 class="text-xl font-extrabold">Transactions</h2>
+          <p class="mt-1 text-sm text-neutral-600">
+            View and manage your recent transactions
+          </p>
+        </div>
 
-      <p>Title: {{ selectedCard.title }}</p>
-      <p>Amount: {{ selectedCard.amount }}</p>
-      <p>Type: {{ selectedCard.type }}</p>
+        <!-- Filter by Type -->
+        <div class="mb-5">
+          <p class="mb-2 text-sm font-bold">Filter by type</p>
+          <div
+            role="group"
+            aria-labelledby="type-filter-label"
+            class="inline-flex divide-x-2 divide-black overflow-hidden rounded-lg border-2 border-black bg-white shadow-[3px_3px_0_#000]"
+          >
+            <button
+              type="button"
+              :aria-pressed="selectedType === 'all'"
+              :class="
+                selectedType === 'all'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-900'
+              "
+              class="cursor-pointer px-4 py-1.5 text-sm font-bold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+              @click="selectedType = 'all'"
+            >
+              All
+            </button>
+            <button
+              type="button"
+              :aria-pressed="selectedType === 'income'"
+              :class="
+                selectedType === 'income'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-900'
+              "
+              class="cursor-pointer px-4 py-1.5 text-sm font-bold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+              @click="selectedType = 'income'"
+            >
+              Income
+            </button>
+            <button
+              type="button"
+              :aria-pressed="selectedType === 'expense'"
+              :class="
+                selectedType === 'expense'
+                  ? 'bg-neutral-900 text-white'
+                  : 'text-neutral-900'
+              "
+              class="cursor-pointer px-4 py-1.5 text-sm font-bold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+              @click="selectedType = 'expense'"
+            >
+              Expense
+            </button>
+          </div>
+        </div>
 
-      <template #footer>
-        <button @click="selectedCard = null">Close Details</button>
-      </template>
-    </BaseCard>
+        <!-- Filter by category -->
+        <div class="mb-5">
+          <p class="mb-2 text-sm font-bold">Filter by category</p>
 
-    <BaseCard v-if="deleteRequest">
-      <template #header>
-        <h2>Delete Request</h2>
-      </template>
+          <div
+            role="group"
+            aria-labelledby="category-filter-label"
+            class="flex flex-wrap gap-2"
+          >
+            <!-- All Button -->
+            <button
+              type="button"
+              @click="selectedCategory = 'all'"
+              :aria-pressed="selectedCategory === 'all'"
+              :class="
+                selectedCategory === 'all'
+                  ? 'bg-neutral-900 text-white'
+                  : 'bg-white text-neutral-900'
+              "
+              class="cursor-pointer rounded-full border-2 border-black px-3 py-1 text-sm font-semibold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+            >
+              All
+            </button>
 
-      <p>You selected: {{ deleteRequest.title }}</p>
-      <p>Type: {{ deleteRequest.type }}</p>
+            <!-- Available Categories -->
+            <button
+              v-for="category in availableCategories"
+              :key="category"
+              type="button"
+              @click="selectedCategory = category"
+              :aria-pressed="selectedCategory === category"
+              :class="
+                selectedCategory === category
+                  ? 'bg-neutral-900 text-white'
+                  : 'bg-white text-neutral-900'
+              "
+              class="cursor-pointer rounded-full border-2 border-black px-3 py-1 text-sm font-semibold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+            >
+              {{ category }}
+            </button>
+          </div>
+        </div>
 
-      <template #footer>
-        <button @click="deleteRequest = null">Cancel</button>
-      </template>
-    </BaseCard>
+        <!-- Transaction List -->
+        <TransactionList
+          :transactions="filteredTransactions"
+          :has-any-transactions="transactions.length > 0"
+        />
+      </section>
+
+      <!-- Right Column: Sidebar -->
+    </div>
   </main>
 </template>

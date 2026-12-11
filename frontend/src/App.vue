@@ -12,6 +12,8 @@ import {
 import SummaryCard from '@/components/SummaryCard.vue';
 import TransactionForm from '@/components/TransactionForm.vue';
 import SpendingChart from '@/components/SpendingChart.vue';
+import AppHeader from '@/components/AppHeader.vue';
+import AppFooter from '@/components/AppFooter.vue';
 
 // Stores the list of income and expense transactions.
 const transactions = ref([
@@ -62,14 +64,6 @@ const transactions = ref([
     category: 'Food',
     type: 'expense',
     amountCents: 850,
-  },
-  {
-    id: 7,
-    note: 'Internet bill',
-    date: '2026-11-20',
-    category: 'Utilities',
-    type: 'expense',
-    amountCents: 600,
   },
   {
     id: 8,
@@ -189,147 +183,151 @@ const spendingCategoryTotals = computed(() => {
 </script>
 
 <template>
-  <main class="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6 lg:px-8">
-    <!-- Summary Cards -->
-    <section class="mb-8">
-      <!-- Overview Header -->
-      <div class="mb-4">
-        <h2 class="text-xl font-extrabold">Overview</h2>
-        <p class="mt-1 text-sm text-neutral-600">Your financial summary</p>
-      </div>
-
-      <div
-        class="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 lg:grid-cols-4"
-      >
-        <!-- Summary 4 Card -->
-        <SummaryCard
-          v-for="card in summaryCards"
-          :key="card.id"
-          :id="card.id"
-          :title="card.title"
-          :amount="card.amount"
-          :type="card.type"
-        />
-      </div>
-    </section>
-
-    <!-- Dashboard Grid -->
-    <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
-      <!-- Left Column: Transactions -->
-      <section class="min-w-0 lg:col-span-2">
-        <!-- Section Header -->
-        <div class="mb-5">
-          <h2 class="text-xl font-extrabold">Transactions</h2>
-          <p class="mt-1 text-sm text-neutral-600">
-            View and manage your recent transactions
-          </p>
+  <div>
+    <AppHeader />
+    <main class="mx-auto w-full max-w-6xl px-5 py-8 sm:px-6 lg:px-8">
+      <!-- Summary Cards -->
+      <section class="mb-8">
+        <!-- Overview Header -->
+        <div class="mb-4">
+          <h2 class="text-xl font-extrabold">Overview</h2>
+          <p class="mt-1 text-sm text-neutral-600">Your financial summary</p>
         </div>
 
-        <!-- Filter by Type -->
-        <div class="mb-5">
-          <p class="mb-2 text-sm font-bold">Filter by type</p>
-          <div
-            role="group"
-            aria-labelledby="type-filter-label"
-            class="inline-flex divide-x-2 divide-black overflow-hidden rounded-lg border-2 border-black bg-white shadow-[3px_3px_0_#000]"
-          >
-            <button
-              type="button"
-              :aria-pressed="selectedType === 'all'"
-              :class="
-                selectedType === 'all'
-                  ? 'bg-neutral-900 text-white'
-                  : 'text-neutral-900'
-              "
-              class="cursor-pointer px-4 py-1.5 text-sm font-bold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
-              @click="selectedType = 'all'"
-            >
-              All
-            </button>
-            <button
-              type="button"
-              :aria-pressed="selectedType === 'income'"
-              :class="
-                selectedType === 'income'
-                  ? 'bg-neutral-900 text-white'
-                  : 'text-neutral-900'
-              "
-              class="cursor-pointer px-4 py-1.5 text-sm font-bold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
-              @click="selectedType = 'income'"
-            >
-              Income
-            </button>
-            <button
-              type="button"
-              :aria-pressed="selectedType === 'expense'"
-              :class="
-                selectedType === 'expense'
-                  ? 'bg-neutral-900 text-white'
-                  : 'text-neutral-900'
-              "
-              class="cursor-pointer px-4 py-1.5 text-sm font-bold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
-              @click="selectedType = 'expense'"
-            >
-              Expense
-            </button>
-          </div>
+        <div
+          class="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 lg:grid-cols-4"
+        >
+          <!-- Summary 4 Card -->
+          <SummaryCard
+            v-for="card in summaryCards"
+            :key="card.id"
+            :id="card.id"
+            :title="card.title"
+            :amount="card.amount"
+            :type="card.type"
+          />
         </div>
-
-        <!-- Filter by category -->
-        <div class="mb-5">
-          <p class="mb-2 text-sm font-bold">Filter by category</p>
-
-          <div
-            role="group"
-            aria-labelledby="category-filter-label"
-            class="flex flex-wrap gap-2"
-          >
-            <!-- All Button -->
-            <button
-              type="button"
-              @click="selectedCategory = 'all'"
-              :aria-pressed="selectedCategory === 'all'"
-              :class="
-                selectedCategory === 'all'
-                  ? 'bg-neutral-900 text-white'
-                  : 'bg-white text-neutral-900'
-              "
-              class="cursor-pointer rounded-full border-2 border-black px-3 py-1 text-sm font-semibold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-            >
-              All
-            </button>
-
-            <!-- Available Categories -->
-            <button
-              v-for="category in availableCategories"
-              :key="category"
-              type="button"
-              @click="selectedCategory = category"
-              :aria-pressed="selectedCategory === category"
-              :class="
-                selectedCategory === category
-                  ? 'bg-neutral-900 text-white'
-                  : 'bg-white text-neutral-900'
-              "
-              class="cursor-pointer rounded-full border-2 border-black px-3 py-1 text-sm font-semibold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-            >
-              {{ category }}
-            </button>
-          </div>
-        </div>
-
-        <!-- Transaction List -->
-        <TransactionList
-          :transactions="filteredTransactions"
-          :has-any-transactions="transactions.length > 0"
-        />
       </section>
 
-      <!-- Right Column: Sidebar -->
-      <aside class="flex min-w-0 flex-col gap-8">
-        <TransactionForm @add-transaction="addTransaction" />
-        <SpendingChart :category-totals="spendingCategoryTotals" />
-      </aside>
-    </div>
-  </main>
+      <!-- Dashboard Grid -->
+      <div class="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+        <!-- Left Column: Transactions -->
+        <section class="min-w-0 lg:col-span-2">
+          <!-- Section Header -->
+          <div class="mb-5">
+            <h2 class="text-xl font-extrabold">Transactions</h2>
+            <p class="mt-1 text-sm text-neutral-600">
+              View and manage your recent transactions
+            </p>
+          </div>
+
+          <!-- Filter by Type -->
+          <div class="mb-5">
+            <p class="mb-2 text-sm font-bold">Filter by type</p>
+            <div
+              role="group"
+              aria-labelledby="type-filter-label"
+              class="inline-flex divide-x-2 divide-black overflow-hidden rounded-lg border-2 border-black bg-white shadow-[3px_3px_0_#000]"
+            >
+              <button
+                type="button"
+                :aria-pressed="selectedType === 'all'"
+                :class="
+                  selectedType === 'all'
+                    ? 'bg-neutral-900 text-white'
+                    : 'text-neutral-900'
+                "
+                class="cursor-pointer px-4 py-1.5 text-sm font-bold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+                @click="selectedType = 'all'"
+              >
+                All
+              </button>
+              <button
+                type="button"
+                :aria-pressed="selectedType === 'income'"
+                :class="
+                  selectedType === 'income'
+                    ? 'bg-neutral-900 text-white'
+                    : 'text-neutral-900'
+                "
+                class="cursor-pointer px-4 py-1.5 text-sm font-bold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+                @click="selectedType = 'income'"
+              >
+                Income
+              </button>
+              <button
+                type="button"
+                :aria-pressed="selectedType === 'expense'"
+                :class="
+                  selectedType === 'expense'
+                    ? 'bg-neutral-900 text-white'
+                    : 'text-neutral-900'
+                "
+                class="cursor-pointer px-4 py-1.5 text-sm font-bold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current"
+                @click="selectedType = 'expense'"
+              >
+                Expense
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter by category -->
+          <div class="mb-5">
+            <p class="mb-2 text-sm font-bold">Filter by category</p>
+
+            <div
+              role="group"
+              aria-labelledby="category-filter-label"
+              class="flex flex-wrap gap-2"
+            >
+              <!-- All Button -->
+              <button
+                type="button"
+                @click="selectedCategory = 'all'"
+                :aria-pressed="selectedCategory === 'all'"
+                :class="
+                  selectedCategory === 'all'
+                    ? 'bg-neutral-900 text-white'
+                    : 'bg-white text-neutral-900'
+                "
+                class="cursor-pointer rounded-full border-2 border-black px-3 py-1 text-sm font-semibold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+              >
+                All
+              </button>
+
+              <!-- Available Categories -->
+              <button
+                v-for="category in availableCategories"
+                :key="category"
+                type="button"
+                @click="selectedCategory = category"
+                :aria-pressed="selectedCategory === category"
+                :class="
+                  selectedCategory === category
+                    ? 'bg-neutral-900 text-white'
+                    : 'bg-white text-neutral-900'
+                "
+                class="cursor-pointer rounded-full border-2 border-black px-3 py-1 text-sm font-semibold transition-colors aria-[pressed=false]:hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+              >
+                {{ category }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Transaction List -->
+          <TransactionList
+            :transactions="filteredTransactions"
+            :has-any-transactions="transactions.length > 0"
+          />
+        </section>
+
+        <!-- Right Column: Sidebar -->
+        <aside class="flex min-w-0 flex-col gap-8">
+          <TransactionForm @add-transaction="addTransaction" />
+          <SpendingChart :category-totals="spendingCategoryTotals" />
+        </aside>
+      </div>
+    </main>
+    <AppFooter />
+  </div>
 </template>

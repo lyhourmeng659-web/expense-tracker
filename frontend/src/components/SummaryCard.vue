@@ -98,7 +98,7 @@ defineProps({
         {{ title }}
       </p>
       <p
-        class="mt-1 wrap-break-word text-lg font-extrabold"
+        class="mt-1 wrap-break-word text-lg font-extrabold text-teal-700 sm:text-2xl"
         :class="{
           'text-teal-700': type === 'balance',
           'text-green-700': type === 'income',

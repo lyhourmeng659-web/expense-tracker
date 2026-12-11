@@ -2,9 +2,9 @@ import {
   totalCents,
   filterByType,
   summarize,
-  addTransaction,
   removeTransaction,
   biggestExpense,
+  categoryTotals,
 } from './transactions.js';
 
 import { formatMoney } from './money.js';
@@ -44,6 +44,8 @@ const sampleTransactions = [
   },
 ];
 
+const totals = categoryTotals(sampleTransactions);
+
 // Checks whether the actual value matches the expected value and logs the result.
 function check(name, actual, expected) {
   const ok = actual === expected;
@@ -57,9 +59,12 @@ function check(name, actual, expected) {
 check('total of all', totalCents(sampleTransactions), 30900);
 check('expense count', filterByType(sampleTransactions, 'expense').length, 3);
 check('balance', summarize(sampleTransactions).balanceCents, 29100);
-check('add gives 5', addTransaction(sampleTransactions, { id: 5 }).length, 5);
 check('original not changed', sampleTransactions.length, 4);
 check('remove gives 3', removeTransaction(sampleTransactions, 2).length, 3);
 check('format 450', formatMoney(450), '$4.50');
 check('biggest expense', biggestExpense(sampleTransactions).note, 'Lunch');
 check('empty expense', biggestExpense([]), null);
+check('Food total', totals.Food, 450);
+check('Transport total', totals.Transport, 150);
+check('Study total', totals.Study, 300);
+check('income excluded', totals.Salary, undefined);

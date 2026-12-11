@@ -7,9 +7,11 @@ import {
   biggestExpense,
   filterByType,
   filterByCategory,
+  categoryTotals,
 } from '@/utils/transactions';
 import SummaryCard from '@/components/SummaryCard.vue';
 import TransactionForm from '@/components/TransactionForm.vue';
+import SpendingChart from '@/components/SpendingChart.vue';
 
 // Stores the list of income and expense transactions.
 const transactions = ref([
@@ -52,6 +54,30 @@ const transactions = ref([
     category: 'Freelance',
     type: 'income',
     amountCents: 10000,
+  },
+  {
+    id: 6,
+    note: 'Groceries',
+    date: '2026-11-18',
+    category: 'Food',
+    type: 'expense',
+    amountCents: 850,
+  },
+  {
+    id: 7,
+    note: 'Internet bill',
+    date: '2026-11-20',
+    category: 'Utilities',
+    type: 'expense',
+    amountCents: 600,
+  },
+  {
+    id: 8,
+    note: 'Side project',
+    date: '2026-11-22',
+    category: 'Freelance',
+    type: 'income',
+    amountCents: 7500,
   },
 ]);
 
@@ -155,6 +181,11 @@ function addTransaction(newTx) {
   // Add transaction to transactions.value
   transactions.value.push(transactionWithId);
 }
+
+// Calculates expense totals grouped by category.
+const spendingCategoryTotals = computed(() => {
+  return categoryTotals(transactions.value);
+});
 </script>
 
 <template>
@@ -295,7 +326,10 @@ function addTransaction(newTx) {
       </section>
 
       <!-- Right Column: Sidebar -->
-      <TransactionForm @add-transaction="addTransaction" />
+      <aside class="flex min-w-0 flex-col gap-8">
+        <TransactionForm @add-transaction="addTransaction" />
+        <SpendingChart :category-totals="spendingCategoryTotals" />
+      </aside>
     </div>
   </main>
 </template>

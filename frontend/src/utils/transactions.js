@@ -45,3 +45,13 @@ export function biggestExpense(list) {
   });
   return biggest;
 }
+
+/** Returns expense totals grouped by category. */
+export function categoryTotals(list) {
+  const expenses = filterByType(list, 'expense');
+
+  return expenses.reduce((total, tx) => {
+    total[tx.category] = (total[tx.category] || 0) + tx.amountCents;
+    return total;
+  }, {});
+}

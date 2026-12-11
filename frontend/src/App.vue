@@ -9,6 +9,7 @@ import {
   filterByCategory,
 } from '@/utils/transactions';
 import SummaryCard from '@/components/SummaryCard.vue';
+import TransactionForm from '@/components/TransactionForm.vue';
 
 // Stores the list of income and expense transactions.
 const transactions = ref([
@@ -136,6 +137,24 @@ const filteredTransactions = computed(() => {
   }
   return result;
 });
+
+// Adds a new transaction and assigns it a unique ID.
+function addTransaction(newTx) {
+  // Generate a new unique ID based on the highest existing transaction ID.
+  const nextId =
+    transactions.value.reduce((highestId, transaction) => {
+      return Math.max(highestId, transaction.id);
+    }, 0) + 1;
+
+  // Combine the generated ID with the new transaction data.
+  const transactionWithId = {
+    id: nextId,
+    ...newTx,
+  };
+
+  // Add transaction to transactions.value
+  transactions.value.push(transactionWithId);
+}
 </script>
 
 <template>
@@ -276,6 +295,7 @@ const filteredTransactions = computed(() => {
       </section>
 
       <!-- Right Column: Sidebar -->
+      <TransactionForm @add-transaction="addTransaction" />
     </div>
   </main>
 </template>

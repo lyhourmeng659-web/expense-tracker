@@ -25,11 +25,6 @@ export function summarize(list) {
   };
 }
 
-/** Returns a new list with the transaction appended. */
-export function addTransaction(list, tx) {
-  return [...list, tx];
-}
-
 /** Returns a new list with the transaction matching the ID removed. */
 export function removeTransaction(list, id) {
   return list.filter((tx) => tx.id !== id);

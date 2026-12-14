@@ -895,7 +895,7 @@ Expected improvement:
 
 Former code quality issue: debug `console.log` calls in the `App.vue` and `TransactionForm.vue` watchers, one of which wrapped the form's category reset assignment. The logs were removed and the reset is now a standalone statement. See Section 14.4.
 
-## 7.6 SpendingChart Tooltip Formatting and Unused Import — RESOLVED (commit pending)
+## 7.6 SpendingChart Tooltip Formatting and Unused Import — RESOLVED (`152a847`)
 
 Former code quality issue in `frontend/src/components/SpendingChart.vue`: the unused `plugins` import from `chart.js` was removed, and the tooltip now reuses `formatMoney()` instead of formatting with `/ 100` and `toFixed(2)`. See Section 14.5.
 
@@ -1329,7 +1329,7 @@ Issues that were previously listed in Section 7 and have since been fixed. Keep 
 
 - **Former Known Issue:** 7.6 (classified as a code quality issue)
 - **File:** `frontend/src/components/SpendingChart.vue`
-- **Commit:** commit pending (working-tree change at the time of writing). Update this entry with the commit hash once it is committed.
+- **Commit:** COMMITTED — `152a847` (`refactor: reuse money formatter in spending chart`)
 
 **Original problem:**
 

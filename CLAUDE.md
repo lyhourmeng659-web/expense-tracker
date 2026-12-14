@@ -458,13 +458,14 @@ None.
 - Chart.js for chart rendering.
 - Registers `ArcElement`, `Tooltip`, and `Legend`.
 - Uses `computed()` from Vue to prepare reactive chart data.
+- `formatMoney()` from `@/utils/money` for tooltip amounts.
 
 **Chart Display Rules (current Vue implementation):**
 
 - Use category names as chart labels.
 - Use category totals (in cents) as chart dataset values.
 - Display the chart legend at the bottom. No other legend options are configured.
-- The tooltip converts cents to dollars and displays `Category: $X.XX`.
+- The tooltip label callback returns `` ` ${context.label}: ${formatMoney(context.raw)}` ``, i.e. `Category: $X.XX` (with a leading space). `context.raw` is the category total in cents; `formatMoney()` performs the cents-to-dollars formatting.
 - The chart is responsive with `maintainAspectRatio: false`.
 - Each segment uses a black (`#000000`) 2px border.
 
@@ -487,7 +488,7 @@ None.
 - Show `No expenses yet` when `categoryTotals` is empty.
 - Display the Doughnut Chart when category data exists.
 
-**Related Known Issues and Gaps:** 7.6, 8.1, 8.4.
+**Related Known Issues and Gaps:** 8.1, 8.4. (7.6 is resolved; see Section 14.5.)
 
 Do not assume the chart has full accessibility or reduced-motion support until these gaps are addressed.
 
@@ -596,7 +597,7 @@ Preserve this data structure unless a deliberate and approved migration is requi
 
 **Chart amounts — Vue vs Vanilla:**
 
-- Vue passes category totals to the chart in **cents**; the tooltip callback converts cents to dollars.
+- Vue passes category totals to the chart in **cents**; the tooltip callback formats them with `formatMoney()`.
 - Vanilla passed **dollar** values (`total / 100`) to the chart.
 
 ## 4.3 Transaction Categories
@@ -894,14 +895,11 @@ Expected improvement:
 
 Former code quality issue: debug `console.log` calls in the `App.vue` and `TransactionForm.vue` watchers, one of which wrapped the form's category reset assignment. The logs were removed and the reset is now a standalone statement. See Section 14.4.
 
-## 7.6 SpendingChart Tooltip Formatting and Unused Import — Code quality issue
+## 7.6 SpendingChart Tooltip Formatting and Unused Import — RESOLVED (commit pending)
 
-File: `frontend/src/components/SpendingChart.vue`
+Former code quality issue in `frontend/src/components/SpendingChart.vue`: the unused `plugins` import from `chart.js` was removed, and the tooltip now reuses `formatMoney()` instead of formatting with `/ 100` and `toFixed(2)`. See Section 14.5.
 
-- The tooltip converts cents to dollars directly using `/ 100` and `toFixed(2)` instead of reusing `formatMoney()`.
-- `plugins` is imported from `chart.js` but never used. (The `plugins:` key in `chartOptions` is an options key, not a use of the import.)
-
-Accessibility, reduced-motion, color, and legend differences are migration gaps; see Sections 8.1 and 8.4.
+Accessibility, reduced-motion, color, and legend differences remain open migration gaps; see Sections 8.1 and 8.4.
 
 ## 7.7 SummaryCard Static/Dynamic Color Conflict — Existing issue (rendered effect not verified)
 
@@ -1326,3 +1324,50 @@ Issues that were previously listed in Section 7 and have since been fixed. Keep 
 - Never put state changes inside logging calls. Logging should be removable without changing behavior.
 - Before deleting a debug line, check whether it contains side effects (assignments, function calls).
 - Remove temporary debug logs before committing; the build does not remove them automatically.
+
+## 14.5 SpendingChart Tooltip Formatting and Unused Import — RESOLVED
+
+- **Former Known Issue:** 7.6 (classified as a code quality issue)
+- **File:** `frontend/src/components/SpendingChart.vue`
+- **Commit:** commit pending (working-tree change at the time of writing). Update this entry with the commit hash once it is committed.
+
+**Original problem:**
+
+- `plugins` was imported from `chart.js` but never used. Chart.js 4.6.3 does export `plugins`, so the import was valid but dead code. The `plugins:` key in `chartOptions` is an options property name, not a use of the import.
+- The tooltip label callback formatted money by hand (`const amount = context.raw / 100;` and `` `$${amount.toFixed(2)}` ``), duplicating the logic of `formatMoney()`. It was the only place in the app that did not use the shared money utility.
+
+**Fix:**
+
+- Removed `plugins` from the `chart.js` import. `Chart as ChartJS`, `ArcElement`, `Tooltip`, and `Legend` are still imported; the import now fits on one line.
+- Added `import { formatMoney } from '@/utils/money';`.
+- The tooltip label callback is now:
+
+  ```js
+  label(context) {
+    return ` ${context.label}: ${formatMoney(context.raw)}`;
+  },
+  ```
+
+- Unchanged: the `plugins:` options key, `ChartJS.register(ArcElement, Tooltip, Legend)`, chart data, colors and fallback color, legend configuration, responsive settings, empty state, Props, and the template. `money.js` was not modified.
+
+**Behavior note:**
+
+- For zero and positive cents the tooltip text is identical to the previous output (compared in Node for the sample values `0`, `1`, `150`, `450`, `1300`, `15000`, `123456`, and `99999999`).
+- Only negative values would differ (`$-1.50` before, `-$1.50` with `formatMoney()`). The chart only receives expense totals, and the form rejects non-positive amounts (Section 14.1), so negative values do not occur in practice.
+
+**Verification:**
+
+- `node src/utils/transactions.check.js`: all 12 checks passed.
+- `pnpm build`: passed. The built bundle's tooltip callback calls the minified `formatMoney`.
+- `git diff --check`: clean. Only `SpendingChart.vue` was modified by the source change.
+- **Manual browser testing: passed** (performed and confirmed by the developer):
+  - Tooltips with the sample data: Food `$13.00`, Transport `$1.50`, Study `$3.00`.
+  - After adding a `$4.50` Food expense, the Food tooltip shows `$17.50`.
+  - Chart appearance unchanged.
+  - No errors in the browser Console.
+
+**Lessons learned:**
+
+- Reuse shared utility functions instead of duplicating formatting logic. Display formatting for money belongs in `formatMoney()`, so future format changes apply everywhere at once.
+- Remove unused imports; they suggest dependencies that do not exist and make the code harder to read.
+- Do not confuse a configuration key with an imported identifier of the same name (`plugins:` vs. `import { plugins }`).

@@ -1,13 +1,8 @@
 <script setup>
 import { Doughnut } from 'vue-chartjs';
-import {
-  Chart as ChartJS,
-  ArcElement,
-  Tooltip,
-  Legend,
-  plugins,
-} from 'chart.js';
+import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import { computed } from 'vue';
+import { formatMoney } from '@/utils/money';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -54,8 +49,7 @@ const chartOptions = {
     tooltip: {
       callbacks: {
         label(context) {
-          const amount = context.raw / 100;
-          return ` ${context.label}: $${amount.toFixed(2)}`;
+          return ` ${context.label}: ${formatMoney(context.raw)}`;
         },
       },
     },

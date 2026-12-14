@@ -168,8 +168,8 @@ function addTransaction(newTx) {
 
   // Combine the generated ID with the new transaction data.
   const transactionWithId = {
-    id: nextId,
     ...newTx,
+    id: nextId,
   };
 
   // Add transaction to transactions.value

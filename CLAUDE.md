@@ -1,0 +1,1200 @@
+# Expense Tracker — Project Context
+
+> This file is the central project context and instruction guide for AI coding assistants.
+> Always read this file before making project changes. Verify its information against the actual source code when necessary.
+
+---
+
+# 0. Project Overview
+
+## 0.1 Project Name
+
+Expense Tracker
+
+## 0.2 Project Purpose
+
+Expense Tracker is a personal finance tracking application that helps users manage their income and expenses.
+
+The application currently allows users to:
+
+- Add income and expense transactions.
+- Categorize transactions.
+- View balance, total income, and total expenses.
+- View the biggest expense.
+- Filter transactions by type and category.
+- Visualize spending trends by category using a Doughnut Chart.
+
+## 0.3 Project Background
+
+This project originally started as a Vanilla JavaScript application.
+
+The current development goal is to migrate the existing Vanilla JavaScript application to Vue 3 while preserving its original features, business logic, and user experience.
+
+The original Vanilla JavaScript implementation is located in the `vanilla/` directory:
+
+- `vanilla/index.html`
+- `vanilla/app.js`
+
+Treat the Vanilla implementation as a reference when reviewing existing functionality and checking feature parity.
+
+Do not assume that every Vanilla JavaScript feature has already been migrated to Vue 3. Known differences are listed in Section 8.
+
+## 0.4 Current Development Status
+
+- Current phase: Vue 3 Frontend Development
+- Frontend framework: Vue 3
+- Build tool: Vite
+- Styling: Tailwind CSS v4
+- Chart visualization: Chart.js with vue-chartjs
+- Package manager: pnpm
+- Language: JavaScript
+
+The Vue 3 frontend currently includes:
+
+- Transaction Management
+- Summary Dashboard
+- Transaction Filtering
+- Add Transaction Form
+- Spending Trends Chart
+- Responsive Layout
+- Header and Footer
+
+## 0.5 Current Application Limitations
+
+The following limitations have been confirmed in the current implementation:
+
+- No backend API.
+- No database integration.
+- No persistent data storage.
+- Transactions are stored in an in-memory Vue `ref`.
+- The application starts with seven hardcoded sample transactions in `App.vue`.
+- Transaction data resets when the page reloads.
+- Users cannot delete transactions through the UI.
+- Users cannot edit transactions through the UI.
+- Users cannot manually select a transaction date through the form.
+- No Vue Router is currently configured.
+- No Pinia store is currently configured.
+- No dedicated linter is currently configured.
+- No automated test runner is currently configured.
+
+Do not describe these capabilities as implemented unless the actual source code confirms that they have been added.
+
+## 0.6 Development Direction
+
+Continue developing this project step by step.
+
+Future development may expand toward a full-stack architecture, including:
+
+- Backend APIs
+- Database integration
+- Authentication
+- Persistent transaction storage
+- Additional transaction management features
+- Testing and code quality tools
+- Docker and CI/CD
+- Deployment
+
+These are future development possibilities, not confirmed current features.
+
+Do not introduce future technologies or architecture without explaining the reason and receiving approval.
+
+Always inspect the actual project files before making changes.
+
+---
+
+# 1. Project Structure
+
+## 1.1 Top-Level Directory Structure
+
+Abbreviated tree (generated/installed folders such as `node_modules/` and `.git/` are omitted):
+
+```text
+expense-tracker/
+├── CLAUDE.md
+├── frontend/
+│   ├── .vscode/
+│   │   └── extensions.json
+│   ├── public/
+│   │   ├── favicon.svg
+│   │   └── icons.svg
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── AppFooter.vue
+│   │   │   ├── AppHeader.vue
+│   │   │   ├── SpendingChart.vue
+│   │   │   ├── SummaryCard.vue
+│   │   │   ├── TransactionForm.vue
+│   │   │   ├── TransactionItem.vue
+│   │   │   └── TransactionList.vue
+│   │   ├── utils/
+│   │   │   ├── date.js
+│   │   │   ├── money.js
+│   │   │   ├── transactions.js
+│   │   │   └── transactions.check.js
+│   │   ├── App.vue
+│   │   ├── main.js
+│   │   └── style.css
+│   ├── .gitignore
+│   ├── .prettierrc.json
+│   ├── index.html
+│   ├── jsconfig.json
+│   ├── package.json
+│   ├── pnpm-lock.yaml
+│   ├── README.md
+│   └── vite.config.js
+├── vanilla/
+│   ├── index.html
+│   └── app.js
+├── playground/
+├── .github/
+│   └── modernize/
+└── .vscode/
+    └── settings.json
+```
+
+Important directory responsibilities:
+
+- `frontend/`: Current Vue 3 application. Run frontend commands from this directory.
+- `vanilla/`: Original Vanilla JavaScript implementation and migration reference.
+- `playground/`: Vue introduction and practice HTML files.
+- `.github/modernize/`: Agent hook scripts.
+- `.vscode/`: Editor and workspace settings.
+- `CLAUDE.md`: Central project context and instructions for AI coding assistants.
+
+Note: `frontend/README.md` is the default Vue + Vite template README and does not contain project-specific documentation.
+
+Always inspect the actual directory structure before assuming that a file or directory exists.
+
+## 1.2 Frontend Source Structure
+
+The main Vue application is located in `frontend/src/`.
+
+Application entry points:
+
+- `frontend/index.html`: HTML shell. Provides the `#app` mount element and loads `/src/main.js` as a module.
+- `src/main.js`: Imports `style.css`, creates the Vue app from `App.vue`, and mounts it on `#app`.
+
+Important source files:
+
+- `App.vue`: Main application component.
+- `components/`: Vue components.
+- `utils/`: Shared utility functions and the manual check script.
+- `style.css`: Global Tailwind CSS entry point.
+
+Follow the existing structure when adding new components or utilities.
+
+---
+
+# 2. Component Tree
+
+## 2.1 Application Structure
+
+`App.vue` is the main Parent Component. It owns the application's primary transaction state, filtering state, derived data, and communication with child components.
+
+```text
+App.vue
+├── AppHeader.vue
+├── SummaryCard.vue × 4
+├── TransactionList.vue
+│   └── TransactionItem.vue
+├── TransactionForm.vue
+├── SpendingChart.vue
+└── AppFooter.vue
+```
+
+Important notes:
+
+- `SummaryCard.vue` is rendered multiple times using `v-for`.
+- Type and category filter controls are implemented directly in `App.vue`.
+- Filters are not separate Vue components in the current implementation.
+- `App.vue` owns the main transaction state.
+
+## 2.2 Component Responsibilities
+
+- **App.vue**: Manages transactions, filtering state, derived data, and coordinates child components.
+- **AppHeader.vue**: Displays the application title and subtitle.
+- **SummaryCard.vue**: Displays financial summary information such as balance, income, expenses, and biggest expense.
+- **TransactionList.vue**: Displays the transaction list based on the selected filters and handles empty states.
+- **TransactionItem.vue**: Displays an individual transaction.
+- **TransactionForm.vue**: Handles transaction input, validation, and emits new transaction data to `App.vue`.
+- **SpendingChart.vue**: Displays spending trends by category using a Doughnut Chart.
+- **AppFooter.vue**: Displays copyright information and a GitHub link.
+
+---
+
+# 3. Component Contracts
+
+Component contracts define the expected Props, Emits, data structures, and responsibilities.
+
+Do not change an existing contract without checking its dependencies and explaining the impact.
+
+Known issues for each component are described once in Section 7 and referenced here.
+
+## 3.1 TransactionForm.vue
+
+**Purpose:**
+
+Handles transaction input, validation, and submission.
+
+**Props:**
+
+None.
+
+**Emits:**
+
+- `add-transaction`
+
+**Payload Structure:**
+
+| Property      | Data Type        | Description                             |
+| ------------- | ---------------- | --------------------------------------- |
+| `note`        | String           | Trimmed transaction description         |
+| `amountCents` | Number (Integer) | Transaction amount in cents             |
+| `category`    | String           | Transaction category                    |
+| `type`        | String           | `income` or `expense`                   |
+| `date`        | String           | Transaction date in `YYYY-MM-DD` format |
+
+The payload does not include an `id`. `App.vue` generates the ID.
+
+**Intended Validation Rules:**
+
+- Note must not be empty after trimming whitespace.
+- Entered amount must be greater than zero.
+- Convert the entered amount into integer cents.
+- The emitted `amountCents` must also be greater than zero.
+- Emit `add-transaction` exactly once after valid submission.
+- Clear the form after successful submission.
+
+The current implementation does not fully meet the `amountCents > 0` rule. See Section 7.1.
+
+**Default Form State:**
+
+- `type`: `expense`
+- `category`: `Food`
+- `note` and `amount`: empty strings
+
+**Validation Messages (current Vue text):**
+
+- `Please enter a note.`
+- `Please enter a valid amount.`
+
+Validation errors are shown in a `role="status"` / `aria-live="polite"` paragraph styled with red text.
+
+**After Successful Submission:**
+
+- Emits `add-transaction` with the payload above.
+- Clears `formMessage`.
+- Resets `note` and `amount` to empty strings.
+- Resets `type` to `expense` and `category` to `Food`.
+- No success message is shown. See Section 8.3.
+
+**Current Implementation Details:**
+
+- Uses Vue `ref()` for form state.
+- Supports income and expense transaction types.
+- Uses a computed property (`availableCategories`) to determine the category options.
+- Uses a watcher on `type` to reset the selected category: `Salary` for income, `Food` for expense.
+- The amount is converted with `Math.round(Number(amount.value) * 100)`.
+- The date is generated automatically; there is no date input in the UI. See Section 4.4.
+
+**Related Known Issues:** 7.1, 7.2, 7.3, 7.4, 7.5, 7.9, 7.10.
+
+Do not preserve these known bugs when modifying the form. Fix them only when the relevant task is approved.
+
+## 3.2 TransactionList.vue
+
+**Purpose:**
+
+Displays a list of transactions and handles empty states.
+
+**Props:**
+
+| Property             | Data Type | Required | Description                                                               |
+| -------------------- | --------- | -------- | ------------------------------------------------------------------------- |
+| `transactions`       | Array     | Yes      | Transactions to display                                                   |
+| `hasAnyTransactions` | Boolean   | Yes      | Indicates whether any transactions exist in the original unfiltered state |
+
+**Emits:**
+
+None.
+
+**Child Components:**
+
+- Uses `TransactionItem.vue` to display each transaction.
+- Passes each transaction through the `transaction` prop.
+- Uses `tx.id` as the unique key in `v-for`.
+
+**Display Rules:**
+
+- Display transaction items when `transactions.length > 0`.
+- Show a first-time empty state (`No transactions found.`) when `hasAnyTransactions` is false.
+- Show a no-matching-results state (`No matching transactions`) when transactions exist but the filtered list is empty.
+
+## 3.3 TransactionItem.vue
+
+**Purpose:**
+
+Displays an individual transaction, including its description, category, type, date, and amount.
+
+**Props:**
+
+| Property      | Data Type | Required | Description                 |
+| ------------- | --------- | -------- | --------------------------- |
+| `transaction` | Object    | Yes      | Transaction data to display |
+
+**Expected Transaction Object Structure:**
+
+| Property      | Expected Data Type | Description                   |
+| ------------- | ------------------ | ----------------------------- |
+| `id`          | Number             | Unique transaction identifier |
+| `note`        | String             | Transaction description       |
+| `category`    | String             | Transaction category          |
+| `type`        | String             | `income` or `expense`         |
+| `date`        | String             | Transaction date              |
+| `amountCents` | Number (Integer)   | Transaction amount in cents   |
+
+**Emits:**
+
+None.
+
+**Dependencies:**
+
+- `formatMoney()` from `@/utils/money`.
+- `formatDate()` from `@/utils/date`.
+
+**Display Rules:**
+
+- Display the transaction note and category.
+- Use green styling for income.
+- Use red styling for expenses.
+- Format the transaction date using `formatDate()`.
+- Display the amount using `formatMoney(Math.abs(amountCents))`.
+- Show `+` for income and `-` for expenses.
+
+**Related Known Issue:** 7.8.
+
+## 3.4 SummaryCard.vue
+
+**Purpose:**
+
+Displays a financial summary card with a title, formatted amount, and an icon based on the card type.
+
+**Props:**
+
+| Property | Data Type | Required | Description                                                      |
+| -------- | --------- | -------- | ---------------------------------------------------------------- |
+| `id`     | String    | Yes      | Card identifier, also used by the parent when rendering the list |
+| `title`  | String    | Yes      | Label displayed on the card                                      |
+| `amount` | String    | Yes      | Formatted monetary amount                                        |
+| `type`   | String    | Yes      | Determines the card's icon and visual styling                    |
+
+**Expected Type Values:**
+
+- `balance`
+- `income`
+- `expense`
+- `biggestExpense`
+
+**Emits:**
+
+None.
+
+**Display Rules:**
+
+- Display the card title and formatted amount.
+- Display a different SVG icon based on `type`.
+- Use teal styling for balance.
+- Use green styling for income.
+- Use red styling for expense.
+- Use yellow styling for biggest expense.
+- Apply responsive Tailwind CSS classes for different screen sizes.
+
+The card list and its order are built in `App.vue`. See Section 4.6.
+
+**Related Known Issues:** 7.7, 7.11.
+
+## 3.5 SpendingChart.vue
+
+**Purpose:**
+
+Displays spending trends by category using a Doughnut Chart.
+
+**Props:**
+
+| Property         | Data Type | Required | Description                                         |
+| ---------------- | --------- | -------- | --------------------------------------------------- |
+| `categoryTotals` | Object    | Yes      | Expense totals grouped by category, stored in cents |
+
+**Expected Data Structure:**
+
+```js
+{
+  Food: 15000,
+  Transport: 5000,
+  Study: 10000,
+  Other: 8000
+}
+```
+
+- Object keys represent category names.
+- Object values represent expense totals in integer cents.
+
+**Emits:**
+
+None.
+
+**Dependencies:**
+
+- `Doughnut` from `vue-chartjs`.
+- Chart.js for chart rendering.
+- Registers `ArcElement`, `Tooltip`, and `Legend`.
+- Uses `computed()` from Vue to prepare reactive chart data.
+
+**Chart Display Rules (current Vue implementation):**
+
+- Use category names as chart labels.
+- Use category totals (in cents) as chart dataset values.
+- Display the chart legend at the bottom. No other legend options are configured.
+- The tooltip converts cents to dollars and displays `Category: $X.XX`.
+- The chart is responsive with `maintainAspectRatio: false`.
+- Each segment uses a black (`#000000`) 2px border.
+
+**Current Color Map (Vue):**
+
+| Category    | Color     | Notes                                                       |
+| ----------- | --------- | ----------------------------------------------------------- |
+| `Food`      | `#0f766e` | Matches Vanilla                                             |
+| `Transport` | `#facc15` | Matches Vanilla                                             |
+| `Study`     | `#57534e` | Matches Vanilla                                             |
+| `Utilities` | `#3b82f6` | Unused: `Utilities` is not a current expense category       |
+| (fallback)  | `#a3a3a3` | Used for any category without an entry, including `Other`   |
+
+- The Vue color map has no `Other` entry, so `Other` renders with the fallback gray `#a3a3a3`.
+- The Vanilla implementation used `Other: '#D6D3D1'`.
+- The missing `Other` color is a **migration regression**. See Section 8.4.
+
+**Empty State:**
+
+- Show `No expenses yet` when `categoryTotals` is empty.
+- Display the Doughnut Chart when category data exists.
+
+**Related Known Issues and Gaps:** 7.6, 8.1, 8.4.
+
+Do not assume the chart has full accessibility or reduced-motion support until these gaps are addressed.
+
+## 3.6 App.vue
+
+**Purpose:**
+
+Main Parent Component. Manages the application's transaction data, filtering state, derived data, and communication with child components.
+
+### State Management
+
+- `transactions`: Ref Array containing all income and expense transactions. Currently seeded with seven hardcoded transactions (IDs `1`–`6` and `8`).
+- `selectedType`: Ref String (`'all'`, `'income'`, or `'expense'`). Initial value `'all'`.
+- `selectedCategory`: Ref String (`'all'` or a category name). Initial value `'all'`.
+
+### Computed Properties
+
+- `summary`: Calculates balance, income, expenses, and transaction count using `summarize()`.
+- `biggestExpenseTransaction`: Finds the largest expense using `biggestExpense()`.
+- `summaryCards`: Builds the data required by SummaryCard components. See Section 4.6.
+- `availableCategories`: Returns categories based on the selected transaction type.
+- `filteredTransactions`: Filters transactions by selected type and category.
+- `spendingCategoryTotals`: Calculates expense totals grouped by category using `categoryTotals()`.
+
+### Watchers
+
+- Watches `selectedType`.
+- Resets `selectedCategory` to `'all'` whenever the selected transaction type changes. See Section 8.2.
+- The watcher contains `console.log` calls. See Section 7.5.
+
+### Functions
+
+- `addTransaction(newTx)`: Generates a new ID, combines it with the transaction payload, and pushes the new transaction onto `transactions.value`.
+
+ID generation: the highest existing `id` plus one. The sample data contains non-sequential IDs, so do not assume that IDs are consecutive.
+
+**Spread order — working tree vs committed version:**
+
+| Version                       | Object literal             | Effect                                                      |
+| ----------------------------- | -------------------------- | ----------------------------------------------------------- |
+| Current working tree          | `{ ...newTx, id: nextId }` | The generated ID always takes precedence over a payload `id` |
+| Committed HEAD (`93c4423`)    | `{ id: nextId, ...newTx }` | An `id` in the payload would override the generated ID      |
+
+At the time of the last audit, the working-tree change was **uncommitted**. Check `git status` / `git diff -- frontend/src/App.vue` to see whether it has since been committed, and update this section accordingly. The intended behavior is that the generated ID takes precedence.
+
+### Child Components and Contracts
+
+- `AppHeader.vue`: No props are passed and no events are listened to by `App.vue`.
+- `SummaryCard.vue`: Props: `id`, `title`, `amount`, `type`. Rendered multiple times using `v-for`.
+- `TransactionList.vue`: Props: `transactions`, `hasAnyTransactions` (passed as `transactions.length > 0`).
+- `TransactionForm.vue`: No props; emits `add-transaction` with `{ note, amountCents, category, type, date }`.
+- `SpendingChart.vue`: Props: `categoryTotals`.
+- `AppFooter.vue`: No props are passed and no events are listened to by `App.vue`.
+
+### Data Flow Rules
+
+- `App.vue` owns the main transaction state.
+- Parent-to-child communication uses Props.
+- Child-to-parent communication uses Emits.
+- Derived UI data should be calculated using computed properties.
+- Keep transaction amounts as integer cents in the data layer.
+- Do not duplicate the existing TransactionForm or replace its event name and payload contract without an approved migration.
+
+**Related Known Issues:** 7.2, 7.5, 7.9. **Related Migration Gap:** 8.2.
+
+---
+
+# 4. Data Model and Business Logic
+
+## 4.1 Transaction Data Model
+
+The current transaction data structure is:
+
+```js
+{
+  id: 1,
+  note: 'Example transaction',
+  amountCents: 15000,
+  category: 'Food',
+  type: 'expense',
+  date: '2026-01-01'
+}
+```
+
+Expected fields:
+
+- `id`: Unique transaction identifier (Number).
+- `note`: Transaction description.
+- `amountCents`: Integer amount in cents.
+- `category`: Transaction category.
+- `type`: `income` or `expense`.
+- `date`: Date string in `YYYY-MM-DD` format.
+
+Preserve this data structure unless a deliberate and approved migration is required.
+
+**ID generation — Vue vs Vanilla:**
+
+- Vue: highest existing `id` plus one (`App.vue` → `addTransaction`).
+- Vanilla: `Date.now()`.
+
+## 4.2 Financial Data Rules
+
+- Store transaction amounts as integer cents using `amountCents`.
+- Never use floating-point dollar values as the source of truth for financial calculations.
+- Convert cents to formatted currency only when displaying amounts.
+- Validate user input before adding transactions.
+- Ensure that the final stored amount is a positive integer number of cents.
+- Reuse existing money utilities when appropriate.
+
+**Chart amounts — Vue vs Vanilla:**
+
+- Vue passes category totals to the chart in **cents**; the tooltip callback converts cents to dollars.
+- Vanilla passed **dollar** values (`total / 100`) to the chart.
+
+## 4.3 Transaction Categories
+
+Verified category lists (identical in `App.vue`, `TransactionForm.vue`, and Vanilla's `categoriesByType`):
+
+**Income categories:**
+
+- Salary
+- Freelance
+- Business
+- Gift
+
+**Expense categories:**
+
+- Food
+- Transport
+- Study
+- Other
+
+Important notes:
+
+- `Utilities` is not a current category, even though it appears in the SpendingChart color map. See Section 3.5.
+- The category arrays are currently duplicated between `App.vue` (`incomeCategories`, `expenseCategories`) and `TransactionForm.vue` (`incomeCategories`, `expenseCateogries`). See Section 7.2.
+- The expense array in `TransactionForm.vue` is misspelled as `expenseCateogries`. See Section 7.3.
+- Vanilla defined both lists once, in a single `categoriesByType` object.
+
+## 4.4 Date Handling
+
+The form does not currently provide a date input.
+
+**Date creation** (`TransactionForm.vue`):
+
+```js
+new Date().toISOString().slice(0, 10);
+```
+
+- `toISOString()` returns a UTC date.
+- The resulting date may differ from the user's local calendar date. In positive UTC-offset time zones, transactions created early in the morning may receive the previous day's date.
+- Vanilla uses the same expression, so this is an **inherited issue**, not a Vue migration regression. See Section 7.4.
+
+**Date display** (`formatDate()` in `utils/date.js`):
+
+- Splits the `YYYY-MM-DD` string and builds the date with `new Date(year, month - 1, day)`, i.e. as a **local** date.
+- Formats it with `Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })`, e.g. `Nov 1, 2026`.
+
+Date creation (UTC) and date display (local) therefore use different timezone handling.
+
+Consider local date handling when improving transaction date behavior. Do not introduce a date picker unless explicitly requested.
+
+## 4.5 Filtering Logic
+
+- Filter state values in Vue use lowercase `'all'`. Vanilla used `'All'`.
+- `filteredTransactions` applies `filterByType()` when `selectedType !== 'all'`, then `filterByCategory()` when `selectedCategory !== 'all'`.
+- `availableCategories` returns the income list, the expense list, or both combined when the type is `'all'`.
+- Changing the type always resets the category to `'all'`. This differs from Vanilla. See Section 8.2.
+
+## 4.6 Summary Cards
+
+`App.vue` builds four summary cards, in this order:
+
+| Order | `id` / `type`    | Title           | Amount source                                                  |
+| ----- | ---------------- | --------------- | -------------------------------------------------------------- |
+| 1     | `balance`        | Balance         | `formatMoney(summary.balanceCents)`                            |
+| 2     | `income`         | Income          | `formatMoney(summary.incomeCents)`                             |
+| 3     | `expense`        | Expense         | `formatMoney(summary.expensesCents)`                           |
+| 4     | `biggestExpense` | Biggest Expense | `formatMoney(biggestExpenseTransaction.amountCents)` or `'$0.00'` |
+
+When there is no expense, the Biggest Expense card uses the hardcoded string `'$0.00'` instead of `formatMoney(0)`. The displayed text is the same, but it bypasses the shared money utility. See Section 7.12.
+
+## 4.7 Utility Functions
+
+### `money.js`
+
+- `formatMoney(cents)`: Formats cents as a dollar string with two decimals, e.g. `450` → `$4.50`. Negative values are prefixed with `-`.
+
+### `date.js`
+
+- `formatDate(dateString)`: Formats a `YYYY-MM-DD` string for display. See Section 4.4.
+
+### `transactions.js`
+
+- `totalCents()`
+- `filterByCategory()`
+- `filterByType()`
+- `summarize()`: Returns `incomeCents`, `expensesCents`, `balanceCents`, and `transactionCount`.
+- `removeTransaction()`
+- `biggestExpense()`: Returns the largest expense transaction, or `null` if there are no expenses.
+- `categoryTotals()`: Returns expense totals grouped by category, in cents. Income is excluded.
+
+Important notes:
+
+- `summarize()` returns `transactionCount`, but the UI does not currently display it.
+- `removeTransaction()` exists but is not used by the UI. It is only exercised by `transactions.check.js`.
+- Do not describe Delete Transaction as an implemented UI feature just because the utility exists.
+
+Always inspect the actual utility implementation before changing or relying on its behavior.
+
+---
+
+# 5. Technology Stack and Configuration
+
+## 5.1 Technology Stack
+
+Version ranges from `frontend/package.json`, and resolved versions from `frontend/pnpm-lock.yaml` (`lockfileVersion: '9.0'`) at the time of the last audit:
+
+| Package              | Range in `package.json` | Resolved in lockfile |
+| -------------------- | ----------------------- | -------------------- |
+| `vue`                | `^3.5.46`               | `3.5.47`             |
+| `chart.js`           | `^4.6.3`                | `4.6.3`              |
+| `vue-chartjs`        | `^5.3.7`                | `5.3.7`              |
+| `vite` (dev)         | `^8.4.0`                | `8.4.1`              |
+| `@vitejs/plugin-vue` (dev) | `^6.0.11`         | `6.1.1`              |
+| `tailwindcss` (dev)  | `^4.3.5`                | `4.3.5`              |
+| `@tailwindcss/vite` (dev) | `^4.3.5`           | `4.3.5`              |
+| `prettier` (dev)     | `^3.10.2`               | `3.10.2`             |
+
+- Language: JavaScript (ES modules; `"type": "module"`).
+- Package manager: pnpm.
+
+Do not assume these versions are still current after dependency changes. Check `package.json` and the lockfile before making dependency decisions.
+
+## 5.2 Package Scripts
+
+`frontend/package.json` scripts:
+
+| Script    | Command        |
+| --------- | -------------- |
+| `dev`     | `vite`         |
+| `build`   | `vite build`   |
+| `preview` | `vite preview` |
+
+There is no `test`, `lint`, or `format` script. Note that `build` writes a `dist/` folder.
+
+## 5.3 Vite and Path Alias
+
+`frontend/vite.config.js` registers the `vue()` and `tailwindcss()` plugins and defines the `@` alias pointing to `frontend/src/`.
+
+The alias is configured in:
+
+- `frontend/vite.config.js` (`resolve.alias`)
+- `frontend/jsconfig.json` (`compilerOptions.paths` for editor support)
+
+Example:
+
+```js
+import SomeComponent from '@/components/SomeComponent.vue';
+```
+
+Use the existing alias convention instead of introducing different import styles unnecessarily. (Currently `TransactionList.vue` imports `TransactionItem.vue` with a relative path, and `transactions.check.js` uses relative imports so it can run directly under Node.)
+
+## 5.4 Tailwind CSS
+
+Tailwind CSS v4 is integrated using the `@tailwindcss/vite` plugin. There is no `tailwind.config.js`.
+
+The global stylesheet `frontend/src/style.css` loads Tailwind using:
+
+```css
+@import 'tailwindcss';
+```
+
+Use Tailwind utility classes for component styling and follow the existing design conventions (black 2px borders, offset black box shadows such as `shadow-[4px_4px_0_#000]`, neutral palette).
+
+## 5.5 Prettier and Editor Settings
+
+Prettier configuration file: `frontend/.prettierrc.json`
+
+- `singleQuote: true`
+- `semi: true`
+- `tabWidth: 2`
+- `useTabs: false`
+- `trailingComma: "all"`
+
+The root `.vscode/settings.json` enables `editor.formatOnSave` and sets Prettier (`esbenp.prettier-vscode`) as the default formatter for HTML, CSS, JavaScript, Vue, and JSON files.
+
+Follow the existing formatting configuration when editing files.
+
+---
+
+# 6. Project Rules
+
+## 6.1 Coding Standards
+
+- Use Vue 3 Composition API with `<script setup>`.
+- Use JavaScript, not TypeScript, unless explicitly requested.
+- Use `ref()` for reactive state.
+- Use `computed()` for derived state.
+- Use `watch()` when side effects are needed in response to reactive state changes.
+- Use Vue Props for parent-to-child communication.
+- Use Vue Emits for child-to-parent communication.
+- Use Tailwind CSS utility classes for styling.
+- Follow the existing project structure and coding conventions.
+- Reuse existing components and utilities whenever possible.
+- Avoid unnecessary code duplication.
+- Keep components focused on their responsibilities.
+- Use meaningful variable and function names.
+- Remove unused imports and debugging logs when appropriate.
+
+## 6.2 Component and Architecture Rules
+
+- Keep `App.vue` responsible for the main application state.
+- Preserve existing Props and Emits contracts.
+- Do not create duplicate components when an existing component can be reused.
+- Do not move state between components without considering data flow.
+- Do not introduce a global store or router unless the task requires it and approval is obtained.
+- Keep reusable business logic in appropriate utility files.
+- Inspect existing code before deciding where new functionality belongs.
+
+## 6.3 Data and Financial Rules
+
+- Store transaction amounts as integer cents using `amountCents`.
+- Never use floating-point dollar values as the source of truth for financial calculations.
+- Convert cents to formatted currency only when displaying amounts.
+- Preserve the existing transaction data structure and component contracts.
+- Validate user input before adding new transactions.
+- Ensure that rounding cannot produce a stored transaction amount of zero cents.
+- Avoid duplicating category definitions.
+- Reuse existing formatting utilities where appropriate.
+
+## 6.4 UI and UX Rules
+
+- Preserve the existing visual design unless a redesign is explicitly requested.
+- Preserve responsive behavior across mobile, tablet, and desktop.
+- Preserve existing functionality during migration.
+- Consider accessibility when modifying interactive elements.
+- Use appropriate HTML semantic elements and attributes.
+- Support reduced-motion preferences for animated visualizations.
+- Provide meaningful descriptions for screen readers where visual content conveys important information.
+- Do not introduce unnecessary UI changes.
+
+## 6.5 Dependency Rules
+
+- Do not introduce new libraries, frameworks, or tools without explaining why and receiving approval.
+- Prefer existing dependencies and utilities when they satisfy the requirement.
+- Remove unused dependencies only after checking whether they are used elsewhere.
+- Use pnpm for package management.
+
+---
+
+# 7. Known Issues and Technical Debt
+
+The following issues were identified during source-code reviews and re-verified in the second documentation audit. All of them **still exist** in the current source code.
+
+They describe the current implementation and are not intended behavior. Do not silently ignore them when working on related features. Fix them only when the relevant task is approved, and update this section afterwards.
+
+Classification legend:
+
+- **Migration regression**: Vanilla behaved correctly; the Vue version lost that behavior.
+- **Inherited from Vanilla**: The same issue exists in the Vanilla implementation.
+- **Code quality / maintainability issue**: Introduced in or specific to the Vue code, with no user-facing parity loss.
+- **Existing issue**: Present in the Vue code; no Vanilla counterpart was compared.
+
+Line numbers are approximate and may shift as files change.
+
+## 7.1 Transaction Amount Validation — Migration regression
+
+File: `frontend/src/components/TransactionForm.vue` (`validateForm()`, `handleSubmit()`)
+
+- Vue checks `Number(amount.value) <= 0` on the entered amount **before** converting to cents.
+- It then converts with `Math.round(Number(amount.value) * 100)`.
+- An input such as `0.004` passes validation and produces `amountCents: 0`.
+- Vanilla computes `amountCents` first and rejects `amountCents <= 0` with `Amount must be greater than 0.`
+
+Expected improvement:
+
+- Validate the final rounded `amountCents`.
+- Ensure the emitted amount is a positive integer.
+
+## 7.2 Category Definition Duplication — Code maintainability issue
+
+Files: `frontend/src/App.vue`, `frontend/src/components/TransactionForm.vue`
+
+The income and expense category arrays are defined in both files. Vanilla used a single `categoriesByType` object.
+
+Expected improvement:
+
+- Consider centralizing category definitions in an appropriate shared utility or constants file.
+- Preserve the existing category values and behavior.
+- Update all affected imports and documentation if the definitions are moved.
+
+## 7.3 Category Variable Typo — Code quality issue
+
+File: `frontend/src/components/TransactionForm.vue`
+
+The expense category array is named `expenseCateogries` (declared and referenced in `availableCategories`).
+
+Expected improvement:
+
+- Correct the spelling when editing the relevant code.
+- Update all references consistently.
+
+## 7.4 UTC Date Generation — Inherited from Vanilla
+
+File: `frontend/src/components/TransactionForm.vue`
+
+The form uses `new Date().toISOString().slice(0, 10)`, a UTC-based date. Vanilla uses the same expression. Details in Section 4.4.
+
+Expected improvement:
+
+- Review whether the application should use the user's local calendar date.
+- Avoid changing the transaction date format without checking dependent components and utilities.
+
+## 7.5 Debugging Logs — Code quality issue
+
+- `App.vue`: the `selectedType` watcher logs `Changed from:` and `Changed to:`.
+- `TransactionForm.vue`: the `type` watcher is written as `console.log((category.value = newType === 'income' ? 'Salary' : 'Food'))`.
+
+Caution: in `TransactionForm.vue` the category reset assignment is **inside** the `console.log(...)` call. Removing the log must keep the assignment.
+
+Expected improvement:
+
+- Remove unnecessary debugging logs when the relevant behavior is verified.
+
+## 7.6 SpendingChart Tooltip Formatting and Unused Import — Code quality issue
+
+File: `frontend/src/components/SpendingChart.vue`
+
+- The tooltip converts cents to dollars directly using `/ 100` and `toFixed(2)` instead of reusing `formatMoney()`.
+- `plugins` is imported from `chart.js` but never used. (The `plugins:` key in `chartOptions` is an options key, not a use of the import.)
+
+Accessibility, reduced-motion, color, and legend differences are migration gaps; see Sections 8.1 and 8.4.
+
+## 7.7 SummaryCard Static/Dynamic Color Conflict — Existing issue (rendered effect not verified)
+
+File: `frontend/src/components/SummaryCard.vue`
+
+The amount `<p>` has a static `text-teal-700` class together with a dynamic `:class` that adds `text-green-700`, `text-red-700`, or `text-yellow-700` for non-balance cards. Non-balance cards therefore carry two text color classes.
+
+**Not visually verified:** no browser render or production build has been performed to confirm which color actually wins.
+
+Expected improvement:
+
+- Verify the actual rendered result.
+- Remove the conflicting static color class if necessary.
+- Preserve the intended color for each card type.
+
+## 7.8 TransactionItem `:class="transaction.date"` Binding — Existing issue
+
+File: `frontend/src/components/TransactionItem.vue`
+
+The `<time>` element uses:
+
+```vue
+:class="transaction.date"
+```
+
+This applies the date string as a CSS class. The `<time>` element has no `datetime` attribute. Vanilla set `dateTime` on its `<time>` element, so a `:datetime` binding was most likely intended.
+
+Verify the intended behavior before changing it.
+
+## 7.9 Missing ARIA Target IDs — Migration regression
+
+These `aria-labelledby` attributes reference IDs that do not exist in the Vue templates:
+
+- `type-filter-label` (`App.vue`, type filter group)
+- `category-filter-label` (`App.vue`, category filter group)
+- `form-type-label` (`TransactionForm.vue`, type selector group)
+
+The only `id` attributes in the Vue templates are `note`, `amount`, and `category` (plus the `:id` prop passed to `SummaryCard`). Vanilla's `index.html` defines all three label IDs on the corresponding `<p>` elements.
+
+Expected improvement:
+
+- Add matching IDs to the appropriate label elements or update the references.
+- Verify that interactive controls have accessible names.
+
+## 7.10 TransactionForm Copy and `Luch` Typo — Inherited from Vanilla
+
+File: `frontend/src/components/TransactionForm.vue`
+
+- The heading `Add an expense` and description `Record a new expense` refer only to expenses, although the form supports income as well.
+- The note placeholder is `Luch or Monthly salary` (typo for `Lunch`).
+
+Both texts are identical in `vanilla/index.html`.
+
+Expected improvement:
+
+- Use wording that accurately describes both transaction types.
+- Correct the placeholder typo.
+
+## 7.11 Unused SummaryCard `id` Prop — Existing issue
+
+File: `frontend/src/components/SummaryCard.vue`
+
+The `id` prop is required but not used inside the component template. The parent passes `:id="card.id"` and also uses `card.id` as the `v-for` key.
+
+Review whether the prop is necessary or whether the parent-only key is sufficient before changing the component contract.
+
+## 7.12 Hardcoded `'$0.00'` Fallback — Code quality issue
+
+File: `frontend/src/App.vue` (`summaryCards`)
+
+The Biggest Expense card uses the literal string `'$0.00'` when there is no expense, instead of `formatMoney(0)`. The output is currently identical, but it bypasses the shared money utility (Section 6.3).
+
+---
+
+# 8. Migration Gaps: Vanilla JavaScript vs Vue 3
+
+The Vanilla implementation is the reference for checking whether the migration preserves the original functionality and user experience.
+
+The following differences were verified by comparing `vanilla/app.js` and `vanilla/index.html` with the current Vue source. Migration regressions that are code-level bugs (7.1 amount validation, 7.9 ARIA IDs) are described in Section 7.
+
+## 8.1 Chart Accessibility and Reduced Motion
+
+Vanilla chart (`renderCategoryChart()` in `vanilla/app.js`):
+
+- Sets `role="img"` on the chart canvas.
+- Sets a computed `aria-label` in the format `Expenses by category: <Category>: <formatMoney(total)>, ...` (one entry per category, joined with `, `), or `Expenses by category: no expense data yet.` when there are no expenses.
+- Reads `window.matchMedia('(prefers-reduced-motion: reduce)')` and sets `animation.duration` to `0` when reduced motion is preferred (otherwise `1000`, the Chart.js default).
+
+Current Vue chart (`SpendingChart.vue`):
+
+- No `role` or `aria-label` on the chart.
+- No `animation` option and no reduced-motion handling.
+
+## 8.2 Category Filter Reset Behavior
+
+- Vanilla resets the selected category to `'All'` only when the current category is unavailable for the newly selected transaction type.
+- Vue resets `selectedCategory` to `'all'` whenever `selectedType` changes.
+
+Review the original behavior before modifying this logic.
+
+## 8.3 Transaction Success Feedback
+
+- Vanilla displays a green `Transaction added successfully.` message after a successful submission (it switches the message element from `text-red-700` to `text-green-700`).
+- Vue does not provide equivalent success feedback. `TransactionForm.vue` clears `formMessage` after submission, and the message element always uses red styling (`text-red-700`).
+
+## 8.4 Chart Colors and Legend Styling
+
+Colors:
+
+- Vanilla color map: `Food`, `Transport`, `Study`, and `Other: '#D6D3D1'`.
+- Vue color map: `Food`, `Transport`, `Study`, and an unused `Utilities: '#3b82f6'`. `Other` falls back to `#a3a3a3`. See Section 3.5.
+
+Legend:
+
+- Vanilla customizes legend labels: text color `#171717`, Tailwind's default sans-serif font family stack, font size `13`, font weight `600`, and `boxWidth` / `boxHeight` of `12`.
+- Vue only configures `legend.position: 'bottom'`.
+
+## 8.5 Closed: `monthlySummary`
+
+`monthlySummary` (and `totalExpense`) are defined in `vanilla/app.js`, but their only other references are in **commented-out** check code. They are not used by the Vanilla UI.
+
+Therefore `monthlySummary` is **not** a user-facing migration gap and should not be described as a missing Vue feature. Implement a monthly summary only if it is explicitly requested as a new feature.
+
+## 8.6 General Migration Rule
+
+When migrating or modifying functionality:
+
+1. Inspect the corresponding Vanilla implementation.
+2. Inspect the current Vue implementation.
+3. Identify differences in behavior and user experience.
+4. Determine whether each difference is intentional or an accidental regression.
+5. Explain proposed changes before modifying important behavior.
+6. Verify the result after implementation.
+
+Do not blindly copy Vanilla JavaScript code into Vue components. Adapt the behavior to Vue 3 Composition API and the existing project architecture.
+
+---
+
+# 9. Testing and Verification
+
+## 9.1 Current Testing Status
+
+The project does not currently have a configured automated test runner, and no `package.json` script runs tests.
+
+### Manual check script: `frontend/src/utils/transactions.check.js`
+
+- Imports `totalCents`, `filterByType`, `summarize`, `removeTransaction`, `biggestExpense`, `categoryTotals`, and `formatMoney` using relative paths.
+- Runs 12 checks against a 4-item sample list and prints `✓` or `✗` with the check name for each.
+
+Run it from the `frontend/` directory:
+
+```powershell
+node src/utils/transactions.check.js
+```
+
+Verified during the second audit:
+
+- Node v22.21.1 runs the script successfully.
+- All 12 checks pass.
+- The process exits with code `0`.
+- Results are printed to the console only; the script writes no files.
+
+Limitations:
+
+- It is a manually written check script, not a formal test framework.
+- A failing check only prints `✗`; the script does not set a non-zero exit code.
+- It is therefore not CI-ready.
+
+Do not describe the project as having an automated testing framework unless one is actually configured.
+
+## 9.2 Verification Rules
+
+After implementing a change:
+
+- Inspect the modified source files.
+- Verify that existing component contracts remain correct.
+- Check for console errors.
+- Run the relevant development or build commands.
+- Run `transactions.check.js` when utility logic in `utils/` changes.
+- Test the affected UI behavior manually when appropriate.
+- Check responsive behavior if UI layout is affected.
+- Compare against the Vanilla implementation when migration behavior is involved.
+- Update this file when the actual project structure or implementation changes.
+
+Current frontend commands should be verified from `frontend/package.json`.
+
+The project uses pnpm and PowerShell.
+
+---
+
+# 10. Git and Repository Rules
+
+- Keep project changes organized and focused.
+- Use meaningful commit messages.
+- Review `git status` before committing.
+- Review changed files before committing.
+- Do not commit generated files or unrelated changes unless intentionally required.
+- Keep `CLAUDE.md` synchronized with the actual project.
+- Do not assume that a file has been committed or pushed without checking Git status and command results.
+
+The repository state can change between sessions. Always inspect the current Git state instead of relying on an old status report.
+
+---
+
+# 11. AI Development Rules
+
+AI coding assistants must follow these instructions when working on this project.
+
+## 11.1 Before Making Changes
+
+1. Read this `CLAUDE.md` file.
+2. Inspect the relevant project directories and source files.
+3. Understand the existing component tree and contracts.
+4. Identify existing components, utilities, and logic that can be reused.
+5. Check whether the requested functionality already exists.
+6. Explain the proposed approach before making significant architectural changes.
+
+## 11.2 While Making Changes
+
+- Do not replace existing working features with simplified implementations.
+- Do not create duplicate components or unnecessary dependencies.
+- Do not change Props, Emits, or data structures without checking their dependencies.
+- Do not introduce new libraries, frameworks, or tools without explaining why and receiving approval.
+- Preserve existing UI, responsive behavior, functionality, and component contracts unless a change is explicitly requested.
+- Follow Vue 3 Composition API with `<script setup>`.
+- Follow the existing JavaScript and Tailwind CSS conventions.
+- Keep financial values in integer cents.
+- Do not invent project details or assume unverified implementations.
+
+## 11.3 After Making Changes
+
+1. Explain the important changes and their purpose.
+2. Verify the implementation against the existing project.
+3. Check for regressions in related components.
+4. Run appropriate build or verification commands.
+5. Report any remaining issues or unverified behavior.
+6. Update `CLAUDE.md` to reflect the actual implementation.
+7. Keep the project documentation consistent with the current codebase.
+
+## 11.4 Teaching and Explanation
+
+When explaining code or helping with development:
+
+- Explain important concepts step by step.
+- Preserve English technical terms where appropriate.
+- Explain why a change is necessary, not just what code to paste.
+- Avoid unnecessary complexity.
+- Do not skip important implementation steps.
+- Help the developer understand and verify the code rather than blindly copying AI-generated solutions.
+
+---
+
+# 12. Development Environment
+
+- Operating System: Windows
+- Terminal: PowerShell
+- Package Manager: pnpm
+- Node.js: v22.21.1 was used during the last audit (no version is pinned in the project)
+- Frontend Project Directory: `frontend/`
+- Use pnpm for package management.
+- Run commands from the appropriate project directory.
+- Follow the existing project configuration and conventions.
+
+---
+
+# 13. Context Maintenance
+
+`CLAUDE.md` is the living source of project context for AI coding assistants.
+
+Whenever a new feature, component, utility, dependency, configuration, or architectural change is added or modified:
+
+1. Inspect the actual project files to understand what changed.
+2. Update the relevant section of this file.
+3. Add new component responsibilities, Props, Emits, data structures, and dependencies when applicable.
+4. Update the Component Tree if components are added, removed, or reorganized.
+5. Update Technology Stack and Coding Standards if new tools or conventions are introduced.
+6. Update Known Issues when issues are fixed or newly discovered.
+7. Update Migration Gaps when feature parity changes.
+8. Remove or revise outdated information.
+9. Never document code that has not been verified.
+
+**The actual source code is the authority for implementation details.**
+
+When this document conflicts with the current source code, inspect the source, identify the discrepancy, and update the documentation rather than blindly following outdated information.
+
+Keep this file accurate, concise where possible, and useful for future development sessions.

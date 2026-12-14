@@ -119,10 +119,8 @@ const summaryCards = computed(() => [
 // Stores the currently selected transaction type and category filter.
 const selectedType = ref('all');
 const selectedCategory = ref('all');
-watch(selectedType, (newType, oldType) => {
+watch(selectedType, () => {
   selectedCategory.value = 'all';
-  console.log('Changed from:', oldType);
-  console.log('Changed to:', newType);
 });
 
 // Returns the categories relevant to the selected transaction type.

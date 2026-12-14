@@ -306,7 +306,7 @@ Validation errors are shown in a `role="status"` / `aria-live="polite"` paragrap
 - The amount is converted once in `handleSubmit()` with `Math.round(Number(amount.value) * 100)` and passed to `validateForm(amountCents)`.
 - The date is generated automatically; there is no date input in the UI. See Section 4.4.
 
-**Related Known Issues:** 7.4, 7.5, 7.9, 7.10. (7.1, 7.2, and 7.3 are resolved; see Sections 14.1–14.3.)
+**Related Known Issues:** 7.4, 7.9, 7.10. (7.1, 7.2, 7.3, and 7.5 are resolved; see Sections 14.1–14.4.)
 
 Do not preserve these known bugs when modifying the form. Fix them only when the relevant task is approved.
 
@@ -516,7 +516,7 @@ Main Parent Component. Manages the application's transaction data, filtering sta
 
 - Watches `selectedType`.
 - Resets `selectedCategory` to `'all'` whenever the selected transaction type changes. See Section 8.2.
-- The watcher contains `console.log` calls. See Section 7.5.
+- The watcher callback takes no parameters and contains no logging. (The former debug logs were removed; see Section 14.4.)
 
 ### Functions
 
@@ -548,7 +548,7 @@ History: up to and including commit `93c4423`, the order was `{ id: nextId, ...n
 - Keep transaction amounts as integer cents in the data layer.
 - Do not duplicate the existing TransactionForm or replace its event name and payload contract without an approved migration.
 
-**Related Known Issues:** 7.5, 7.9. (7.2 is resolved; see Section 14.2.) **Related Migration Gap:** 8.2.
+**Related Known Issues:** 7.9. (7.2 and 7.5 are resolved; see Sections 14.2 and 14.4.) **Related Migration Gap:** 8.2.
 
 ---
 
@@ -871,11 +871,11 @@ Line numbers are approximate and may shift as files change.
 
 Former migration regression: the form validated the raw decimal amount before converting it to cents, so `0.004` could produce `amountCents: 0`. Fixed in commit `e974b01`. See Section 14.1.
 
-## 7.2 Category Definition Duplication — RESOLVED (not yet committed)
+## 7.2 Category Definition Duplication — RESOLVED (`a239b2a`)
 
 Former code maintainability issue: the income and expense category arrays were defined separately in `App.vue` and `TransactionForm.vue`. They are now defined once in `frontend/src/utils/categories.js`. See Section 14.2.
 
-## 7.3 Category Variable Typo — RESOLVED (not yet committed)
+## 7.3 Category Variable Typo — RESOLVED (`a239b2a`)
 
 Former code quality issue: `TransactionForm.vue` named its expense array `expenseCateogries`. The local array was removed and the component now uses the shared `expenseCategories` export. See Section 14.3.
 
@@ -890,16 +890,9 @@ Expected improvement:
 - Review whether the application should use the user's local calendar date.
 - Avoid changing the transaction date format without checking dependent components and utilities.
 
-## 7.5 Debugging Logs — Code quality issue
+## 7.5 Debugging Logs — RESOLVED (not yet committed)
 
-- `App.vue`: the `selectedType` watcher logs `Changed from:` and `Changed to:`.
-- `TransactionForm.vue`: the `type` watcher is written as `console.log((category.value = newType === 'income' ? 'Salary' : 'Food'))`.
-
-Caution: in `TransactionForm.vue` the category reset assignment is **inside** the `console.log(...)` call. Removing the log must keep the assignment.
-
-Expected improvement:
-
-- Remove unnecessary debugging logs when the relevant behavior is verified.
+Former code quality issue: debug `console.log` calls in the `App.vue` and `TransactionForm.vue` watchers, one of which wrapped the form's category reset assignment. The logs were removed and the reset is now a standalone statement. See Section 14.4.
 
 ## 7.6 SpendingChart Tooltip Formatting and Unused Import — Code quality issue
 
@@ -1239,7 +1232,7 @@ Issues that were previously listed in Section 7 and have since been fixed. Keep 
 
 - **Former Known Issue:** 7.2 (classified as a code maintainability issue)
 - **Files:** `frontend/src/utils/categories.js` (new), `frontend/src/App.vue`, `frontend/src/components/TransactionForm.vue`
-- **Commit:** NOT COMMITTED (working-tree change at the time of writing). Update this entry with the commit hash once it is committed.
+- **Commit:** COMMITTED — `a239b2a` (`Extract shared category constants`)
 
 **Original problem:**
 
@@ -1275,7 +1268,7 @@ Issues that were previously listed in Section 7 and have since been fixed. Keep 
 
 - **Former Known Issue:** 7.3 (classified as a code quality issue)
 - **File:** `frontend/src/components/TransactionForm.vue`
-- **Commit:** NOT COMMITTED (same change as Section 14.2). Update this entry with the commit hash once it is committed.
+- **Commit:** COMMITTED — `a239b2a` (`Extract shared category constants`; same change as Section 14.2)
 
 **Original problem:**
 
@@ -1293,3 +1286,43 @@ Issues that were previously listed in Section 7 and have since been fixed. Keep 
 **Lessons learned:**
 
 - Removing duplication can also remove the places where typos hide. A shared, imported name is checked by the module system: a misspelled import fails the build instead of silently working.
+
+## 14.4 Debugging Logs — RESOLVED
+
+- **Former Known Issue:** 7.5 (classified as a code quality issue)
+- **Files:** `frontend/src/App.vue`, `frontend/src/components/TransactionForm.vue`
+- **Commit:** NOT COMMITTED (working-tree change at the time of writing). Update this entry with the commit hash once it is committed.
+
+**Original problem:**
+
+- `App.vue`: the `selectedType` watcher logged `Changed from:` / `Changed to:` with `oldType` and `newType` on every filter type change. Debug output only; it had no effect on behavior.
+- `TransactionForm.vue`: the `type` watcher was written as `console.log((category.value = newType === 'income' ? 'Salary' : 'Food'))`. The category reset assignment was embedded inside the log call, so deleting the line would have silently removed the reset (leaving, for example, `category: 'Food'` on an income transaction).
+- Both logs were shipped in the production bundle; Vite does not strip `console` calls by default.
+- Vanilla had no equivalent live logs. Its form reset happens implicitly: rebuilding the `<option>` list makes the `<select>` fall back to its first option (`Salary` / `Food`).
+
+**Fix:**
+
+- `App.vue`: removed both logs and simplified the callback to `watch(selectedType, () => { selectedCategory.value = 'all'; })`.
+- `TransactionForm.vue`: replaced the log with the standalone assignment `category.value = newType === 'income' ? 'Salary' : 'Food';`. The comment, watch source, reset values, and timing are unchanged.
+- `transactions.check.js` was intentionally left unchanged; its `console.log` is the script's purpose.
+
+**Verification:**
+
+- `grep -rn "console\." frontend/src`: the only remaining match is `src/utils/transactions.check.js:52`.
+- `node src/utils/transactions.check.js`: all 12 checks passed, exit code `0`.
+- `pnpm build`: succeeded (`vite v8.4.1`, 27 modules transformed), exit code `0`.
+- Production bundle (`dist/assets/index-*.js`): `Changed from:` and `Changed to:` no longer appear; there is no `console.log` wrapping the category assignment; the reset still appears as ``i.value=e===`income`?`Salary`:`Food` `` (minified). The remaining `console.error` / `console.warn` calls in the bundle come from libraries (Vue runtime `logError`, Chart.js warnings), not application code.
+- `git diff --check` passed; only the two planned source files changed.
+- **Manual browser testing: 6/6 passed** (performed and confirmed by the developer using `pnpm dev` with the browser Console open):
+  1. Switching Expense → Income resets the category to `Salary`.
+  2. Switching Income → Expense resets the category to `Food`.
+  3. After selecting `Transport`, switching types resets the category correctly (`Salary` for income, `Food` for expense).
+  4. Submitting a valid income transaction resets the form to `Expense` / `Food`.
+  5. Changing the filter type resets the category filter to `'all'` (All).
+  6. The browser Console shows no debug logs and no unexpected errors.
+
+**Lessons learned:**
+
+- Never put state changes inside logging calls. Logging should be removable without changing behavior.
+- Before deleting a debug line, check whether it contains side effects (assignments, function calls).
+- Remove temporary debug logs before committing; the build does not remove them automatically.

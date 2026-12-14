@@ -22,7 +22,7 @@ const availableCategories = computed(() => {
 
 // Reset the selected category whenever the transaction type changes.
 watch(type, (newType) => {
-  console.log((category.value = newType === 'income' ? 'Salary' : 'Food'));
+  category.value = newType === 'income' ? 'Salary' : 'Food';
 });
 
 // Validates the transaction note and amount, returning an error message when validation fails.

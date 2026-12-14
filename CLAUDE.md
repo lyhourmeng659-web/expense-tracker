@@ -256,16 +256,23 @@ None.
 
 The payload does not include an `id`. `App.vue` generates the ID.
 
-**Intended Validation Rules:**
+**Validation Rules:**
 
 - Note must not be empty after trimming whitespace.
-- Entered amount must be greater than zero.
-- Convert the entered amount into integer cents.
-- The emitted `amountCents` must also be greater than zero.
+- Convert the entered amount into integer cents **before** validating it.
+- The entered amount must be a finite number, and the converted `amountCents` must be greater than zero.
 - Emit `add-transaction` exactly once after valid submission.
 - Clear the form after successful submission.
 
-The current implementation does not fully meet the `amountCents > 0` rule. See Section 7.1.
+**Validation Flow (current implementation):**
+
+1. `handleSubmit()` computes `const amountCents = Math.round(Number(amount.value) * 100)`.
+2. It calls `validateForm(amountCents)`:
+   - Returns `Please enter a note.` if `note.value.trim()` is empty.
+   - Returns `Please enter a valid amount.` if `Number(amount.value)` is not finite (`Number.isFinite`) or `amountCents <= 0`.
+3. On success, the **same** `amountCents` value is reused in the emitted payload (no second conversion).
+
+This replaces the earlier raw-decimal check. See Section 14.1.
 
 **Default Form State:**
 
@@ -286,6 +293,7 @@ Validation errors are shown in a `role="status"` / `aria-live="polite"` paragrap
 - Clears `formMessage`.
 - Resets `note` and `amount` to empty strings.
 - Resets `type` to `expense` and `category` to `Food`.
+- The reset uses separate assignment statements (no Comma Operator).
 - No success message is shown. See Section 8.3.
 
 **Current Implementation Details:**
@@ -294,10 +302,10 @@ Validation errors are shown in a `role="status"` / `aria-live="polite"` paragrap
 - Supports income and expense transaction types.
 - Uses a computed property (`availableCategories`) to determine the category options.
 - Uses a watcher on `type` to reset the selected category: `Salary` for income, `Food` for expense.
-- The amount is converted with `Math.round(Number(amount.value) * 100)`.
+- The amount is converted once in `handleSubmit()` with `Math.round(Number(amount.value) * 100)` and passed to `validateForm(amountCents)`.
 - The date is generated automatically; there is no date input in the UI. See Section 4.4.
 
-**Related Known Issues:** 7.1, 7.2, 7.3, 7.4, 7.5, 7.9, 7.10.
+**Related Known Issues:** 7.2, 7.3, 7.4, 7.5, 7.9, 7.10. (7.1 is resolved; see Section 14.1.)
 
 Do not preserve these known bugs when modifying the form. Fix them only when the relevant task is approved.
 
@@ -515,14 +523,11 @@ Main Parent Component. Manages the application's transaction data, filtering sta
 
 ID generation: the highest existing `id` plus one. The sample data contains non-sequential IDs, so do not assume that IDs are consecutive.
 
-**Spread order — working tree vs committed version:**
+**Spread order:**
 
-| Version                       | Object literal             | Effect                                                      |
-| ----------------------------- | -------------------------- | ----------------------------------------------------------- |
-| Current working tree          | `{ ...newTx, id: nextId }` | The generated ID always takes precedence over a payload `id` |
-| Committed HEAD (`93c4423`)    | `{ id: nextId, ...newTx }` | An `id` in the payload would override the generated ID      |
+The transaction is built as `{ ...newTx, id: nextId }`. Because `id` comes after the spread, the generated ID always takes precedence over any `id` supplied in the payload. Keep this order when modifying `addTransaction()`.
 
-At the time of the last audit, the working-tree change was **uncommitted**. Check `git status` / `git diff -- frontend/src/App.vue` to see whether it has since been committed, and update this section accordingly. The intended behavior is that the generated ID takes precedence.
+History: up to and including commit `93c4423`, the order was `{ id: nextId, ...newTx }`, which would have let a payload `id` override the generated ID. The fix was committed in `cbae9a4` (`Finalize Vue migration documentation`).
 
 ### Child Components and Contracts
 
@@ -832,7 +837,7 @@ Follow the existing formatting configuration when editing files.
 
 # 7. Known Issues and Technical Debt
 
-The following issues were identified during source-code reviews and re-verified in the second documentation audit. All of them **still exist** in the current source code.
+The following issues were identified during source-code reviews and re-verified in the second documentation audit. Unless marked **RESOLVED**, they **still exist** in the current source code. Resolved issues keep their number here as a short stub so references stay stable; full details are in Section 14.
 
 They describe the current implementation and are not intended behavior. Do not silently ignore them when working on related features. Fix them only when the relevant task is approved, and update this section afterwards.
 
@@ -845,19 +850,9 @@ Classification legend:
 
 Line numbers are approximate and may shift as files change.
 
-## 7.1 Transaction Amount Validation — Migration regression
+## 7.1 Transaction Amount Validation — RESOLVED (`e974b01`)
 
-File: `frontend/src/components/TransactionForm.vue` (`validateForm()`, `handleSubmit()`)
-
-- Vue checks `Number(amount.value) <= 0` on the entered amount **before** converting to cents.
-- It then converts with `Math.round(Number(amount.value) * 100)`.
-- An input such as `0.004` passes validation and produces `amountCents: 0`.
-- Vanilla computes `amountCents` first and rejects `amountCents <= 0` with `Amount must be greater than 0.`
-
-Expected improvement:
-
-- Validate the final rounded `amountCents`.
-- Ensure the emitted amount is a positive integer.
+Former migration regression: the form validated the raw decimal amount before converting it to cents, so `0.004` could produce `amountCents: 0`. Fixed in commit `e974b01`. See Section 14.1.
 
 ## 7.2 Category Definition Duplication — Code maintainability issue
 
@@ -990,7 +985,7 @@ The Biggest Expense card uses the literal string `'$0.00'` when there is no expe
 
 The Vanilla implementation is the reference for checking whether the migration preserves the original functionality and user experience.
 
-The following differences were verified by comparing `vanilla/app.js` and `vanilla/index.html` with the current Vue source. Migration regressions that are code-level bugs (7.1 amount validation, 7.9 ARIA IDs) are described in Section 7.
+The following differences were verified by comparing `vanilla/app.js` and `vanilla/index.html` with the current Vue source. Migration regressions that are code-level bugs (7.9 ARIA IDs) are described in Section 7. The former 7.1 amount-validation regression is resolved; see Section 14.1.
 
 ## 8.1 Chart Accessibility and Reduced Motion
 
@@ -1188,7 +1183,7 @@ Whenever a new feature, component, utility, dependency, configuration, or archit
 3. Add new component responsibilities, Props, Emits, data structures, and dependencies when applicable.
 4. Update the Component Tree if components are added, removed, or reorganized.
 5. Update Technology Stack and Coding Standards if new tools or conventions are introduced.
-6. Update Known Issues when issues are fixed or newly discovered.
+6. Update Known Issues when issues are fixed or newly discovered. When an issue is fixed, reduce its Section 7 entry to a `RESOLVED` stub and record the details in Section 14.
 7. Update Migration Gaps when feature parity changes.
 8. Remove or revise outdated information.
 9. Never document code that has not been verified.
@@ -1198,3 +1193,42 @@ Whenever a new feature, component, utility, dependency, configuration, or archit
 When this document conflicts with the current source code, inspect the source, identify the discrepancy, and update the documentation rather than blindly following outdated information.
 
 Keep this file accurate, concise where possible, and useful for future development sessions.
+
+---
+
+# 14. Resolved Issues and Lessons Learned
+
+Issues that were previously listed in Section 7 and have since been fixed. Keep these entries so future changes do not reintroduce the same bugs.
+
+## 14.1 TransactionForm Amount Validation — RESOLVED
+
+- **Former Known Issue:** 7.1 (classified as a migration regression)
+- **File:** `frontend/src/components/TransactionForm.vue`
+- **Commit:** `e974b01` — `Fix transaction amount validation` (pushed to `origin/master`)
+
+**Original problem:**
+
+- `validateForm()` checked the raw decimal input (`Number(amount.value) <= 0`) **before** converting it to cents.
+- `handleSubmit()` then converted separately with `Math.round(Number(amount.value) * 100)`.
+- A small positive value such as `0.004` passed validation but rounded to `0` cents, so a transaction with `amountCents: 0` could be emitted.
+- The Vanilla implementation did not have this bug: it computed `amountCents` first and rejected `amountCents <= 0`.
+
+**Fix:**
+
+- `handleSubmit()` calculates `amountCents` **before** validation.
+- `validateForm(amountCents)` rejects the amount unless `Number(amount.value)` is finite (`Number.isFinite`) and `amountCents > 0`.
+- The same converted `amountCents` value is reused in the emitted `add-transaction` payload, so validation and the payload can no longer disagree.
+- The form reset after submission now uses separate assignment statements instead of a Comma Operator expression.
+- The user-facing error message is unchanged: `Please enter a valid amount.`
+
+**Verification:**
+
+- `git diff --check` passed for the fix commit.
+- The developer ran `pnpm dev` and completed manual UI testing of the form. (Reported by the developer; there are no automated UI tests.)
+
+**Lessons learned:**
+
+- Validate the value that will actually be stored, not an intermediate representation. For money, that means validating integer cents after rounding.
+- Convert user input once and reuse the result; do not repeat the conversion in validation and in the payload.
+- Compare with the Vanilla implementation when touching migrated logic. This regression would have been caught by checking how Vanilla validated amounts.
+- Prefer separate, explicit assignment statements over the Comma Operator for readability.

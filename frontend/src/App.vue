@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import TransactionList from '@/components/TransactionList.vue';
 import { formatMoney } from '@/utils/money';
+import { incomeCategories, expenseCategories } from '@/utils/categories';
 import {
   summarize,
   biggestExpense,
@@ -123,11 +124,6 @@ watch(selectedType, (newType, oldType) => {
   console.log('Changed from:', oldType);
   console.log('Changed to:', newType);
 });
-
-// Categories available for income transactions.
-const incomeCategories = ['Salary', 'Freelance', 'Business', 'Gift'];
-// Categories available for expense transactions.
-const expenseCategories = ['Food', 'Transport', 'Study', 'Other'];
 
 // Returns the categories relevant to the selected transaction type.
 const availableCategories = computed(() => {

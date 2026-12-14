@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch, computed } from 'vue';
+import { incomeCategories, expenseCategories } from '@/utils/categories';
 
 const note = ref('');
 const amount = ref('');
@@ -10,18 +11,13 @@ const formMessage = ref('');
 // Emits an event to notify the parent component that a new transaction should be added.
 const emit = defineEmits(['add-transaction']);
 
-// Categories available for income transactions.
-const incomeCategories = ['Salary', 'Freelance', 'Business', 'Gift'];
-// Categories available for expense transactions.
-const expenseCateogries = ['Food', 'Transport', 'Study', 'Other'];
-
 // Returns the category list that matches the selected transaction type.
 const availableCategories = computed(() => {
   if (type.value === 'income') {
     return incomeCategories;
   }
 
-  return expenseCateogries;
+  return expenseCategories;
 });
 
 // Reset the selected category whenever the transaction type changes.

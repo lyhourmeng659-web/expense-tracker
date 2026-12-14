@@ -127,6 +127,7 @@ expense-tracker/
 │   │   │   ├── TransactionItem.vue
 │   │   │   └── TransactionList.vue
 │   │   ├── utils/
+│   │   │   ├── categories.js
 │   │   │   ├── date.js
 │   │   │   ├── money.js
 │   │   │   ├── transactions.js
@@ -305,7 +306,7 @@ Validation errors are shown in a `role="status"` / `aria-live="polite"` paragrap
 - The amount is converted once in `handleSubmit()` with `Math.round(Number(amount.value) * 100)` and passed to `validateForm(amountCents)`.
 - The date is generated automatically; there is no date input in the UI. See Section 4.4.
 
-**Related Known Issues:** 7.2, 7.3, 7.4, 7.5, 7.9, 7.10. (7.1 is resolved; see Section 14.1.)
+**Related Known Issues:** 7.4, 7.5, 7.9, 7.10. (7.1, 7.2, and 7.3 are resolved; see Sections 14.1–14.3.)
 
 Do not preserve these known bugs when modifying the form. Fix them only when the relevant task is approved.
 
@@ -547,7 +548,7 @@ History: up to and including commit `93c4423`, the order was `{ id: nextId, ...n
 - Keep transaction amounts as integer cents in the data layer.
 - Do not duplicate the existing TransactionForm or replace its event name and payload contract without an approved migration.
 
-**Related Known Issues:** 7.2, 7.5, 7.9. **Related Migration Gap:** 8.2.
+**Related Known Issues:** 7.5, 7.9. (7.2 is resolved; see Section 14.2.) **Related Migration Gap:** 8.2.
 
 ---
 
@@ -600,7 +601,7 @@ Preserve this data structure unless a deliberate and approved migration is requi
 
 ## 4.3 Transaction Categories
 
-Verified category lists (identical in `App.vue`, `TransactionForm.vue`, and Vanilla's `categoriesByType`):
+Category lists are defined once in `frontend/src/utils/categories.js` (see Section 4.7). The values and order are identical to Vanilla's `categoriesByType`:
 
 **Income categories:**
 
@@ -619,9 +620,12 @@ Verified category lists (identical in `App.vue`, `TransactionForm.vue`, and Vani
 Important notes:
 
 - `Utilities` is not a current category, even though it appears in the SpendingChart color map. See Section 3.5.
-- The category arrays are currently duplicated between `App.vue` (`incomeCategories`, `expenseCategories`) and `TransactionForm.vue` (`incomeCategories`, `expenseCateogries`). See Section 7.2.
-- The expense array in `TransactionForm.vue` is misspelled as `expenseCateogries`. See Section 7.3.
-- Vanilla defined both lists once, in a single `categoriesByType` object.
+- `App.vue` and `TransactionForm.vue` both import `incomeCategories` and `expenseCategories` from `@/utils/categories`. Neither component defines its own category arrays.
+  - `App.vue` uses them in its `availableCategories` computed property for the category filter (income list, expense list, or `[...incomeCategories, ...expenseCategories]` for `'all'`).
+  - `TransactionForm.vue` uses them in its `availableCategories` computed property for the category `<select>` (income list for `income`, otherwise the expense list).
+- The default/reset category values in `TransactionForm.vue` (`'Food'` and `'Salary'`) are still hardcoded strings, not read from the shared arrays. They currently match the first item of each list; keep them in sync if the lists change.
+- Vanilla also defines both lists once, but as a single `categoriesByType` object with `income` and `expense` keys. The Vue module uses two named arrays instead.
+- Add or rename categories only in `utils/categories.js`. Existing transactions store the category as a plain string, so renaming a category does not update existing data.
 
 ## 4.4 Date Handling
 
@@ -667,6 +671,19 @@ Consider local date handling when improving transaction date behavior. Do not in
 When there is no expense, the Biggest Expense card uses the hardcoded string `'$0.00'` instead of `formatMoney(0)`. The displayed text is the same, but it bypasses the shared money utility. See Section 7.12.
 
 ## 4.7 Utility Functions
+
+### `categories.js`
+
+The **single source of truth** for income and expense category definitions.
+
+- `incomeCategories`: Named export. `Object.freeze(['Salary', 'Freelance', 'Business', 'Gift'])`.
+- `expenseCategories`: Named export. `Object.freeze(['Food', 'Transport', 'Study', 'Other'])`.
+
+Important notes:
+
+- Both arrays are frozen. Mutating them (for example `push` or `sort`) throws a `TypeError` in module (strict-mode) code. Copy the array first (`[...incomeCategories]`) if a modified list is needed.
+- Imported by `App.vue` and `TransactionForm.vue` via `@/utils/categories`.
+- Do not redefine category arrays inside components.
 
 ### `money.js`
 
@@ -854,28 +871,13 @@ Line numbers are approximate and may shift as files change.
 
 Former migration regression: the form validated the raw decimal amount before converting it to cents, so `0.004` could produce `amountCents: 0`. Fixed in commit `e974b01`. See Section 14.1.
 
-## 7.2 Category Definition Duplication — Code maintainability issue
+## 7.2 Category Definition Duplication — RESOLVED (not yet committed)
 
-Files: `frontend/src/App.vue`, `frontend/src/components/TransactionForm.vue`
+Former code maintainability issue: the income and expense category arrays were defined separately in `App.vue` and `TransactionForm.vue`. They are now defined once in `frontend/src/utils/categories.js`. See Section 14.2.
 
-The income and expense category arrays are defined in both files. Vanilla used a single `categoriesByType` object.
+## 7.3 Category Variable Typo — RESOLVED (not yet committed)
 
-Expected improvement:
-
-- Consider centralizing category definitions in an appropriate shared utility or constants file.
-- Preserve the existing category values and behavior.
-- Update all affected imports and documentation if the definitions are moved.
-
-## 7.3 Category Variable Typo — Code quality issue
-
-File: `frontend/src/components/TransactionForm.vue`
-
-The expense category array is named `expenseCateogries` (declared and referenced in `availableCategories`).
-
-Expected improvement:
-
-- Correct the spelling when editing the relevant code.
-- Update all references consistently.
+Former code quality issue: `TransactionForm.vue` named its expense array `expenseCateogries`. The local array was removed and the component now uses the shared `expenseCategories` export. See Section 14.3.
 
 ## 7.4 UTC Date Generation — Inherited from Vanilla
 
@@ -1232,3 +1234,62 @@ Issues that were previously listed in Section 7 and have since been fixed. Keep 
 - Convert user input once and reuse the result; do not repeat the conversion in validation and in the payload.
 - Compare with the Vanilla implementation when touching migrated logic. This regression would have been caught by checking how Vanilla validated amounts.
 - Prefer separate, explicit assignment statements over the Comma Operator for readability.
+
+## 14.2 Category Definition Duplication — RESOLVED
+
+- **Former Known Issue:** 7.2 (classified as a code maintainability issue)
+- **Files:** `frontend/src/utils/categories.js` (new), `frontend/src/App.vue`, `frontend/src/components/TransactionForm.vue`
+- **Commit:** NOT COMMITTED (working-tree change at the time of writing). Update this entry with the commit hash once it is committed.
+
+**Original problem:**
+
+- `App.vue` and `TransactionForm.vue` each defined their own `incomeCategories` and expense category arrays.
+- The values and order happened to match, but nothing enforced it. A change in one file could silently diverge from the other.
+- Vanilla defined the lists once, in `categoriesByType`, so this duplication was introduced during the Vue migration.
+
+**Fix:**
+
+- Created `frontend/src/utils/categories.js` with two frozen named exports: `incomeCategories` and `expenseCategories`.
+- `App.vue` and `TransactionForm.vue` import both arrays from `@/utils/categories` and no longer define local arrays.
+- Both `availableCategories` computed properties, all templates, Props, Emits, the transaction data structure, the `'Salary'` / `'Food'` defaults, and both category reset behaviors are unchanged.
+
+**Verification:**
+
+- A source search found no category array definitions outside `utils/categories.js`, and both components import from it.
+- A Node check confirmed both arrays match `vanilla/app.js` `categoriesByType` in values and order, and that both are frozen (`push` throws a `TypeError`).
+- `node src/utils/transactions.check.js`: all 12 checks passed, exit code `0`.
+- `pnpm build`: succeeded (`vite v8.4.1`, 27 modules transformed).
+- A server-side render of `App.vue` (Vite `ssrLoadModule` + `vue/server-renderer`) showed:
+  - Form `<select>` options: `Food`, `Transport`, `Study`, `Other` (selected: `Food`).
+  - App.vue category filter chips (type `all`): `All`, `Salary`, `Freelance`, `Business`, `Gift`, `Food`, `Transport`, `Study`, `Other`.
+- `git diff --check` passed.
+- **NOT VERIFIED (no browser testing performed):** switching the form type in the UI, adding income and expense transactions, the income/expense filter chip lists after clicking, and the filter reset to `'all'`. The code for these behaviors was not changed.
+
+**Lessons learned:**
+
+- When migrating, extract shared data into a module instead of copying it into each component.
+- Freeze shared constant arrays so accidental in-place mutation fails loudly instead of affecting every importer.
+- Keep a single definition per concept; duplicated literals tend to hide typos and drift apart.
+
+## 14.3 Category Variable Typo — RESOLVED
+
+- **Former Known Issue:** 7.3 (classified as a code quality issue)
+- **File:** `frontend/src/components/TransactionForm.vue`
+- **Commit:** NOT COMMITTED (same change as Section 14.2). Update this entry with the commit hash once it is committed.
+
+**Original problem:**
+
+- The local expense array was named `expenseCateogries`. It worked only because the declaration and its single use in `availableCategories` shared the same misspelling.
+
+**Fix:**
+
+- Resolved as part of Section 14.2. The misspelled local array was deleted, and `availableCategories` now returns the imported `expenseCategories`.
+
+**Verification:**
+
+- A source search of `frontend/src` and `vanilla/` found no remaining `expenseCateogries` references.
+- The build and checks listed in Section 14.2 passed.
+
+**Lessons learned:**
+
+- Removing duplication can also remove the places where typos hide. A shared, imported name is checked by the module system: a misspelled import fails the build instead of silently working.

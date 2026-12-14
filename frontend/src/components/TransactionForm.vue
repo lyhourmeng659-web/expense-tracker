@@ -30,16 +30,20 @@ watch(type, (newType) => {
 });
 
 // Validates the transaction note and amount, returning an error message when validation fails.
-function validateForm() {
+function validateForm(amountCents) {
   if (!note.value.trim()) return 'Please enter a note.';
-  if (!amount.value || Number(amount.value) <= 0)
+
+  if (!Number.isFinite(Number(amount.value)) || amountCents <= 0)
     return 'Please enter a valid amount.';
+
   return '';
 }
 
 // Handles form submission by validating the transaction fields and reporting the result.
 function handleSubmit() {
-  const error = validateForm();
+  const amountCents = Math.round(Number(amount.value) * 100);
+  const error = validateForm(amountCents);
+
   if (error) {
     formMessage.value = error;
     return;
@@ -47,7 +51,7 @@ function handleSubmit() {
 
   const newTransaction = {
     note: note.value.trim(),
-    amountCents: Math.round(Number(amount.value) * 100),
+    amountCents,
     category: category.value,
     type: type.value,
     date: new Date().toISOString().slice(0, 10),
@@ -55,7 +59,9 @@ function handleSubmit() {
   emit('add-transaction', newTransaction);
   formMessage.value = '';
 
-  ((note.value = ''), (amount.value = ''), (type.value = 'expense'));
+  note.value = '';
+  amount.value = '';
+  type.value = 'expense';
   category.value = 'Food';
 }
 </script>

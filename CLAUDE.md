@@ -902,19 +902,72 @@ Former code quality issue in `frontend/src/components/SpendingChart.vue`: the un
 
 Accessibility, reduced-motion, color, and legend differences remain open migration gaps; see Sections 8.1 and 8.4.
 
-## 7.7 SummaryCard Static/Dynamic Color Conflict — Existing issue (rendered effect not verified)
+## 7.7 SummaryCard Static/Dynamic Color Conflict — Migration regression (FIX APPLIED, browser verification PASS, commit pending)
 
 File: `frontend/src/components/SummaryCard.vue`
 
-The amount `<p>` has a static `text-teal-700` class together with a dynamic `:class` that adds `text-green-700`, `text-red-700`, or `text-yellow-700` for non-balance cards. Non-balance cards therefore carry two text color classes.
+Status: the fix is applied in the working tree, automated checks pass, and browser verification **passed**. It is **not yet marked RESOLVED** because no commit exists yet (Section 11.5, C7). After the commit exists, reduce this entry to a `RESOLVED` stub, move the details to Section 14, and record the commit hash.
 
-**Not visually verified:** no browser render or production build has been performed to confirm which color actually wins.
+**Problem:**
 
-Expected improvement:
+- The amount `<p>` had a static `text-teal-700` class together with a dynamic `:class` that adds `text-teal-700`, `text-green-700`, `text-red-700`, or `text-yellow-700`. Non-balance cards therefore carried two text color classes.
+- In the built CSS, all four rules have the same form (`.text-X-700{color:var(--color-X-700)}`) and the same specificity, and they are all in `@layer utilities`. Their order is green → red → teal → yellow, so the later rule wins:
 
-- Verify the actual rendered result.
-- Remove the conflicting static color class if necessary.
-- Preserve the intended color for each card type.
+  | Card            | Intended | Rendered before fix |
+  | --------------- | -------- | ------------------- |
+  | Balance         | teal     | teal                |
+  | Income          | green    | **teal** (wrong)    |
+  | Expense         | red      | **teal** (wrong)    |
+  | Biggest Expense | yellow   | yellow              |
+
+- This is a **migration regression**: `vanilla/index.html` gives each amount element exactly one color class (`text-teal-700`, `text-green-700`, `text-red-700`, `text-yellow-700` on `#balance`, `#income`, `#expense`, `#biggest-expense`).
+- The icon boxes were not affected; they have no static color class.
+
+**Correction (1 line):**
+
+```diff
+-        class="mt-1 wrap-break-word text-lg font-extrabold text-teal-700 sm:text-2xl"
++        class="mt-1 wrap-break-word text-lg font-extrabold sm:text-2xl"
+```
+
+- Only the static `text-teal-700` was removed. The dynamic `:class` object (including `'text-teal-700': type === 'balance'`), layout, icons, typography, and spacing are unchanged.
+- The remaining classes now match the Vanilla amount elements.
+
+**Automated verification (performed):**
+
+- `node src/utils/transactions.check.js`: 12/12 checks passed, exit code `0`.
+- `pnpm build`: passed (`vite v8.4.1`, 27 modules transformed), exit code `0`. The CSS output is unchanged (`text-teal-700` is still used by the balance card).
+- Server-side render of `App.vue` (Vite `ssrLoadModule` + `vue/server-renderer`): each amount `<p>` now has exactly one color class — Balance `text-teal-700` (`$457.50`), Income `text-green-700` (`$475.00`), Expense `text-red-700` (`$17.50`), Biggest Expense `text-yellow-700` (`$8.50`). All other amount classes and the four icon box classes are unchanged. No Vue warnings during render.
+
+**Browser verification: PASS.**
+
+Claude in Chrome was not connected to the session in which the fix was made. Browser verification was performed afterwards in a separate session, and its results are recorded here as reported:
+
+- Browser: Google Chrome via Claude in Chrome.
+- App: `pnpm dev` (Vite development server) at `http://localhost:5173/`; the server returned HTTP 200 and the app loaded successfully.
+- Desktop viewport: 1536×730.
+
+Computed `color` of each amount `<p>`:
+
+| Summary Card    | Amount    | Expected class    | Computed color               | Result |
+| --------------- | --------- | ----------------- | ---------------------------- | ------ |
+| Balance         | `$457.50` | `text-teal-700`   | `oklch(0.511 0.096 186.391)` | PASS   |
+| Income          | `$475.00` | `text-green-700`  | `oklch(0.527 0.154 150.069)` | PASS   |
+| Expense         | `$17.50`  | `text-red-700`    | `oklch(0.505 0.213 27.518)`  | PASS   |
+| Biggest Expense | `$8.50`   | `text-yellow-700` | `oklch(0.554 0.135 66.442)`  | PASS   |
+
+- All four amount colors visually matched their intended colors. Income and Expense no longer render teal.
+- Desktop layout: PASS.
+- Browser Console: no errors or unexpected warnings. PASS.
+
+Mobile-width check (**iframe only**):
+
+- Tested at approximately 370–375px width by loading the app in a temporary same-origin `<iframe>` inside the page. The iframe was removed after the test; no project file was changed.
+- Result: the summary cards rendered as a 2×2 grid without horizontal scrolling.
+- **Actual Chrome window resizing: NOT PERFORMED.** The resize command was ignored, so the mobile result comes only from the iframe test, not from a resized Chrome window.
+- Responsive observations from this test that are unrelated to the color cascade are outside the scope of 7.7 and are not part of this issue.
+
+**Commit:** pending — not yet staged, committed, or pushed. Record the hash here only after a commit exists.
 
 ## 7.8 TransactionItem `:class="transaction.date"` Binding — Existing issue
 
@@ -973,7 +1026,7 @@ Former code quality issue in `frontend/src/App.vue` (`summaryCards`): the Bigges
 
 The Vanilla implementation is the reference for checking whether the migration preserves the original functionality and user experience.
 
-The following differences were verified by comparing `vanilla/app.js` and `vanilla/index.html` with the current Vue source. Migration regressions that are code-level bugs (7.9 ARIA IDs) are described in Section 7. The former 7.1 amount-validation regression is resolved; see Section 14.1.
+The following differences were verified by comparing `vanilla/app.js` and `vanilla/index.html` with the current Vue source. Migration regressions that are code-level bugs (7.7 SummaryCard amount colors, 7.9 ARIA IDs) are described in Section 7. The former 7.1 amount-validation regression is resolved; see Section 14.1.
 
 ## 8.1 Chart Accessibility and Reduced Motion
 

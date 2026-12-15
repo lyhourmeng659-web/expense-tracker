@@ -380,7 +380,7 @@ None.
 - Display the amount using `formatMoney(Math.abs(amountCents))`.
 - Show `+` for income and `-` for expenses.
 
-**Related Known Issue:** 7.8.
+**Related Known Issue:** none open. (7.8 is resolved; see Section 14.10.)
 
 ## 3.4 SummaryCard.vue
 
@@ -899,19 +899,9 @@ Accessibility, reduced-motion, color, and legend differences remain open migrati
 
 Former migration regression in `frontend/src/components/SummaryCard.vue`: the amount `<p>` combined a static `text-teal-700` class with the dynamic color class, so the Income and Expense amounts rendered teal instead of green and red. The static class was removed; the dynamic `:class` logic is unchanged. Automated checks and browser verification passed. See Section 14.8.
 
-## 7.8 TransactionItem `:class="transaction.date"` Binding — Existing issue
+## 7.8 TransactionItem `:class="transaction.date"` Binding — RESOLVED (commit pending)
 
-File: `frontend/src/components/TransactionItem.vue`
-
-The `<time>` element uses:
-
-```vue
-:class="transaction.date"
-```
-
-This applies the date string as a CSS class. The `<time>` element has no `datetime` attribute. Vanilla set `dateTime` on its `<time>` element, so a `:datetime` binding was most likely intended.
-
-Verify the intended behavior before changing it.
+Former binding error in `frontend/src/components/TransactionItem.vue`: the `<time>` element used `:class="transaction.date"`, which added the `YYYY-MM-DD` date string as a CSS class token and left the element without a `datetime` attribute. Vanilla sets `date.dateTime = tx.date`, so this was a migration regression. The binding is now `:datetime="transaction.date"`; the static classes, the visible date text, and `formatDate()` are unchanged. Server-side rendering confirms all 7 seed `<time>` elements now have the correct `datetime` and no date class (7/7), the 33 existing checks pass, the build passes with unchanged CSS, and browser verification passed (4/4). Not yet committed; record the commit hash here once it exists. See Section 14.10.
 
 ## 7.9 Missing ARIA Target IDs — Migration regression
 
@@ -956,7 +946,7 @@ Former code quality issue in `frontend/src/App.vue` (`summaryCards`): the Bigges
 
 The Vanilla implementation is the reference for checking whether the migration preserves the original functionality and user experience.
 
-The following differences were verified by comparing `vanilla/app.js` and `vanilla/index.html` with the current Vue source. Migration regressions that are code-level bugs (7.7 SummaryCard amount colors, 7.9 ARIA IDs) are described in Section 7. The former 7.1 amount-validation regression is resolved; see Section 14.1.
+The following differences were verified by comparing `vanilla/app.js` and `vanilla/index.html` with the current Vue source. Migration regressions that are code-level bugs (7.7 SummaryCard amount colors, 7.8 TransactionItem `datetime` binding, 7.9 ARIA IDs) are described in Section 7. The former 7.1 amount-validation regression is resolved; see Section 14.1.
 
 ## 8.1 Chart Accessibility and Reduced Motion
 
@@ -1744,3 +1734,54 @@ Mobile-width check (**iframe only**):
 - Make date helpers accept a `Date` argument so they can be tested with constant instants.
 - Test time-zone behavior in several zones on both sides of UTC, including month and year boundaries, and confirm that the tests fail against the old implementation.
 - Tailwind v4 scans every file under `src/`, including comments in non-UI files. Avoid words that are also utility class names (such as `fixed`) in source comments, or check the CSS output after the build.
+
+## 14.10 TransactionItem `datetime` Binding — RESOLVED
+
+- **Former Known Issue:** 7.8 (re-classified from "Existing issue" to **migration regression**)
+- **File:** `frontend/src/components/TransactionItem.vue`
+- **Status:** RESOLVED. Automated verification and browser verification (4/4) passed.
+- **Commit:** not yet committed at the time of writing. Record the commit hash here once it exists.
+
+**Original problem:**
+
+- The `<time>` element used `:class="transaction.date"` instead of a `datetime` binding. It was introduced in commit `c38a26c` (`Add transaction filtering and empty states`); a `datetime` binding never existed in the Vue file.
+- Rendered output before the fix: `<time class="2026-11-01 text-sm text-neutral-500 sm:min-w-24">Nov 1, 2026</time>`. All 7 seed `<time>` elements carried a `YYYY-MM-DD` class token and had no `datetime` attribute.
+- Impact:
+  - Visible UI: none. No CSS rule or script targets the date tokens, and the built CSS contains no date strings.
+  - HTML semantics: without `datetime`, the `<time>` element's text must itself be a valid date string, and `Nov 1, 2026` is not. The element therefore had no machine-readable date and was non-conforming HTML.
+  - Accessibility: minimal. Screen readers generally announce the visible text.
+  - Maintainability: meaningless class tokens and a misleading binding.
+- Vanilla (`vanilla/app.js`, `renderTransactions()`) sets `date.className = 'text-sm text-neutral-500 sm:min-w-24'` and `date.dateTime = tx.date`, so this was a **migration regression**. The Vanilla implementation was not changed.
+
+**Fix (1 line):**
+
+```diff
+     <time
+       class="text-sm text-neutral-500 sm:min-w-24"
+-      :class="transaction.date"
++      :datetime="transaction.date"
+       >{{ formatDate(transaction.date) }}</time
+     >
+```
+
+- Unchanged: the static classes, the visible date text, `formatDate()`, the transaction data and payload, and all other component behavior.
+- The `datetime` value is always a valid `YYYY-MM-DD` date string: the seed data uses that format, and new transactions get it from `getLocalDateString()` (Section 14.9).
+
+**Verification:**
+
+- Server-side render of `App.vue` (Vite `ssrLoadModule` + `vue/server-renderer`; one-off, no permanent script): 7/7 PASS. Each seed `<time>` element has `datetime` equal to its transaction date (read from the `App.vue` seed data), `class="text-sm text-neutral-500 sm:min-w-24"` with no date token, and visible text equal to `formatDate()` of the date (`Nov 1, 2026`, `Nov 5, 2026`, …). Example: `<time class="text-sm text-neutral-500 sm:min-w-24" datetime="2026-11-01">Nov 1, 2026</time>`. No Vue warnings.
+- `node frontend/src/utils/transactions.check.js`: 33/33 checks passed, exit code `0`.
+- `pnpm build`: passed (`vite v8.4.1`, 27 modules transformed), exit code `0`. The CSS output is identical to the baseline (`index-BOiak5fl.css`, content-hashed) and contains no date strings.
+- `git diff --check`: clean.
+- No permanent automated check was added: the existing check script tests pure functions only, and a component render check would require new test infrastructure.
+- **Browser verification: PASS (4/4)** (performed and confirmed by the developer; Claude in Chrome was not connected to the session in which the fix was made):
+  1. Existing transaction `<time>` elements have the correct `datetime="YYYY-MM-DD"` attribute.
+  2. Date values no longer appear as CSS classes.
+  3. The displayed date is visually unchanged.
+  4. Newly added transactions use today's local date, and the browser Console shows no errors.
+
+**Lessons learned:**
+
+- In Vue templates, check that each binding targets the intended attribute: `:class` and `:datetime` are both valid syntax, so this mistake produced no error or warning.
+- Use the `datetime` attribute whenever `<time>` displays a human-formatted date.
+- Inspect the rendered HTML, not only the visible UI: this regression had no visual effect.

@@ -39,7 +39,7 @@ defineProps({
     <!-- Date time -->
     <time
       class="text-sm text-neutral-500 sm:min-w-24"
-      :class="transaction.date"
+      :datetime="transaction.date"
       >{{ formatDate(transaction.date) }}</time
     >
 

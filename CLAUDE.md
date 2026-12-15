@@ -306,7 +306,7 @@ Validation errors are shown in a `role="status"` / `aria-live="polite"` paragrap
 - The amount is converted once in `handleSubmit()` with `Math.round(Number(amount.value) * 100)` and passed to `validateForm(amountCents)`.
 - The date is generated automatically; there is no date input in the UI. See Section 4.4.
 
-**Related Known Issues:** 7.4, 7.9, 7.10. (7.1, 7.2, 7.3, and 7.5 are resolved; see Sections 14.1–14.4.)
+**Related Known Issues:** 7.9, 7.10. (7.1, 7.2, 7.3, 7.4, and 7.5 are resolved; see Sections 14.1–14.4 and 14.9.)
 
 Do not preserve these known bugs when modifying the form. Fix them only when the relevant task is approved.
 
@@ -636,19 +636,18 @@ The form does not currently provide a date input.
 **Date creation** (`TransactionForm.vue`):
 
 ```js
-new Date().toISOString().slice(0, 10);
+date: getLocalDateString(),
 ```
 
-- `toISOString()` returns a UTC date.
-- The resulting date may differ from the user's local calendar date. In positive UTC-offset time zones, transactions created early in the morning may receive the previous day's date.
-- Vanilla uses the same expression, so this is an **inherited issue**, not a Vue migration regression. See Section 7.4.
+- `getLocalDateString()` (from `utils/date.js`) returns the user's **local** calendar date as `YYYY-MM-DD`.
+- Previously the form used `new Date().toISOString().slice(0, 10)`, which returns the **UTC** date and could differ from the local calendar date by one day. Vanilla still uses that UTC expression; the Vue fix is described in Section 14.9.
 
 **Date display** (`formatDate()` in `utils/date.js`):
 
 - Splits the `YYYY-MM-DD` string and builds the date with `new Date(year, month - 1, day)`, i.e. as a **local** date.
 - Formats it with `Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })`, e.g. `Nov 1, 2026`.
 
-Date creation (UTC) and date display (local) therefore use different timezone handling.
+Date creation and date display now both use the local calendar date.
 
 Consider local date handling when improving transaction date behavior. Do not introduce a date picker unless explicitly requested.
 
@@ -694,6 +693,7 @@ Important notes:
 ### `date.js`
 
 - `formatDate(dateString)`: Formats a `YYYY-MM-DD` string for display. See Section 4.4.
+- `getLocalDateString(date = new Date())`: Returns the **local** calendar date of `date` as `YYYY-MM-DD` (using `getFullYear()`, `getMonth()`, and `getDate()` with zero-padding). Used by `TransactionForm.vue` to set the date of new transactions. Do not replace it with `toISOString()`, which returns the UTC date. See Section 14.9.
 
 ### `transactions.js`
 
@@ -881,16 +881,9 @@ Former code maintainability issue: the income and expense category arrays were d
 
 Former code quality issue: `TransactionForm.vue` named its expense array `expenseCateogries`. The local array was removed and the component now uses the shared `expenseCategories` export. See Section 14.3.
 
-## 7.4 UTC Date Generation — Inherited from Vanilla
+## 7.4 UTC Date Generation — RESOLVED (commit pending)
 
-File: `frontend/src/components/TransactionForm.vue`
-
-The form uses `new Date().toISOString().slice(0, 10)`, a UTC-based date. Vanilla uses the same expression. Details in Section 4.4.
-
-Expected improvement:
-
-- Review whether the application should use the user's local calendar date.
-- Avoid changing the transaction date format without checking dependent components and utilities.
+Former runtime bug, inherited from Vanilla. `TransactionForm.vue` created the transaction date with `new Date().toISOString().slice(0, 10)`, which returns the **UTC** calendar date. Near midnight it could store the wrong local day (for example, 00:00–06:59 local in UTC+7 was stored as the previous day). The form now uses `getLocalDateString()` from `frontend/src/utils/date.js`, which returns the local calendar date as `YYYY-MM-DD`. 21 new time-zone checks pass (33/33 in total), the old UTC expression fails 9 of the 15 date cases, the production build passes, and browser verification passed (confirmed by the developer). The Vanilla implementation is unchanged and keeps the old UTC behavior. Not yet committed; record the commit hash here once it exists. See Section 14.9.
 
 ## 7.5 Debugging Logs — RESOLVED (`7936c47`)
 
@@ -1031,8 +1024,10 @@ The project does not currently have a configured automated test runner, and no `
 
 ### Manual check script: `frontend/src/utils/transactions.check.js`
 
-- Imports `totalCents`, `filterByType`, `summarize`, `removeTransaction`, `biggestExpense`, `categoryTotals`, and `formatMoney` using relative paths.
-- Runs 12 checks against a 4-item sample list and prints `✓` or `✗` with the check name for each.
+- Imports `totalCents`, `filterByType`, `summarize`, `removeTransaction`, `biggestExpense`, `categoryTotals`, `formatMoney`, and `getLocalDateString` using relative paths.
+- Runs 33 checks and prints `✓` or `✗` with the check name for each:
+  - 12 transaction and money checks against a 4-item sample list.
+  - 21 `getLocalDateString()` checks in five time zones (Section 14.9). The script switches `process.env.TZ` at runtime, checks that each zone's offset is active, and restores the original `TZ` afterwards.
 
 Run it from the `frontend/` directory:
 
@@ -1040,10 +1035,10 @@ Run it from the `frontend/` directory:
 node src/utils/transactions.check.js
 ```
 
-Verified during the second audit:
+Verified (second audit; check count updated with Issue 7.4):
 
 - Node v22.21.1 runs the script successfully.
-- All 12 checks pass.
+- All 33 checks pass.
 - The process exits with code `0`.
 - Results are printed to the console only; the script writes no files.
 
@@ -1682,3 +1677,70 @@ Mobile-width check (**iframe only**):
 - Never combine a static and a dynamic class that set the same CSS property. With equal specificity, the stylesheet order decides the winner, not the order of the classes in the `class` attribute.
 - Compare migrated markup with the Vanilla implementation: each Vanilla amount element had exactly one color class.
 - Server-side rendering confirms which classes are rendered, but only a real browser shows the computed styles. Verify visual fixes in the browser (Section 11.5, C3–C4).
+
+## 14.9 UTC Date Generation — RESOLVED
+
+- **Former Known Issue:** 7.4 (classified as inherited from Vanilla; runtime bug)
+- **Files:** `frontend/src/utils/date.js`, `frontend/src/components/TransactionForm.vue`, `frontend/src/utils/transactions.check.js`
+- **Commit:** not yet committed at the time of writing. Record the commit hash here once it exists.
+
+**Original problem (root cause):**
+
+- `TransactionForm.vue` created the transaction date with `new Date().toISOString().slice(0, 10)`. `toISOString()` always converts to **UTC**, so the stored `YYYY-MM-DD` was the UTC calendar date, which can differ from the user's local calendar date.
+- `formatDate()` displays that string as a local date, so the wrong day was stored and then shown faithfully.
+- Affected time window (examples for a transaction added on local 2026-12-15):
+  - UTC+7 (Asia/Bangkok): 00:00–06:59 local was stored as the **previous** day (06:30 → `2026-12-14`).
+  - UTC−5 (America/New_York): 19:00–23:59 local was stored as the **next** day (21:30 → `2026-12-16`).
+  - Worst case: 03:00 on 2027-01-01 in Bangkok was stored as `2026-12-31` (wrong day, month, and year).
+- The date is not used for sorting, filtering, or totals; only for storage and display.
+- Vanilla uses the same expression (`vanilla/app.js`, form submit handler), so this was an **inherited issue**, not a migration regression.
+
+**Fix:**
+
+- Added `getLocalDateString(date = new Date())` to `frontend/src/utils/date.js`:
+
+  ```js
+  // Returns the local calendar date as "YYYY-MM-DD".
+  export function getLocalDateString(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  ```
+
+- `TransactionForm.vue` imports it (`import { getLocalDateString } from '@/utils/date';`) and sets `date: getLocalDateString()` instead of the UTC expression.
+- Unchanged: the `YYYY-MM-DD` format, the `add-transaction` payload structure, Props, Emits, `formatDate()`, the seed data, and all other form behavior.
+- The Vanilla implementation was intentionally left unchanged and keeps the old UTC behavior; the fix applies to the Vue app only.
+
+**Permanent checks (`frontend/src/utils/transactions.check.js`, 21 new checks):**
+
+- Each case uses a constant UTC instant (`Date.UTC(...)`) and the local date expected in that zone. The script sets `process.env.TZ` at runtime, checks that the zone's offset is active (`getTimezoneOffset()`), and restores the original `TZ` afterwards. All checks call the real exported `getLocalDateString`.
+
+  | Time zone (December offset) | Cases |
+  | --------------------------- | ----- |
+  | Asia/Bangkok (UTC+7)        | zone active, morning 06:30, evening 21:30, month boundary (→ `2026-12-01`), year boundary (→ `2027-01-01`) |
+  | Asia/Tokyo (UTC+9)          | zone active, morning 06:30, evening 21:30, zero-padding (→ `2026-03-05`) |
+  | Europe/London (UTC+0)       | zone active, morning 06:30, evening 21:30 (control: UTC and local dates match) |
+  | America/New_York (UTC−5)    | zone active, morning 06:30, evening 21:30, month boundary (→ `2026-11-30`) |
+  | America/Los_Angeles (UTC−8) | zone active, morning 06:30, evening 21:30, year boundary (→ `2026-12-31`) |
+
+- Plus one check that the default call (`getLocalDateString()`) returns the `YYYY-MM-DD` format.
+- **Old implementation comparison:** the same 15 date cases run against the old `toISOString().slice(0, 10)` expression fail 9 of 15, as expected: every case where the UTC and local dates differ. The remaining 6 are controls where they match. The checks therefore detect the original bug.
+
+**Verification:**
+
+- `node frontend/src/utils/transactions.check.js`: 33/33 checks passed (12 original + 21 new), exit code `0`. `process.env.TZ` is restored after the run.
+- `pnpm build`: passed (`vite v8.4.1`, 27 modules transformed), exit code `0`. The built JavaScript contains the helper and no longer contains `toISOString().slice(0,10)`. The test code is not part of the app bundle.
+- The CSS output is unchanged (`index-BOiak5fl.css`). An earlier wording of a test comment contained the word `fixed`, which Tailwind picked up as a utility class (`.fixed{position:fixed}`); the comment was reworded so no extra CSS is generated.
+- Prettier: the three changed source files pass `prettier --check` (with LF line endings, as committed).
+- `git diff --check`: clean.
+- **Browser verification: PASS** (confirmed by the developer). No further browser test details were reported.
+- Note: during the day in UTC+7, the old and new code produce the same date (the bug only appears between 00:00 and 06:59 local), so a daytime browser test confirms the app works but cannot reproduce the original bug. The deterministic time-zone checks are the primary evidence for the fix.
+
+**Lessons learned:**
+
+- `toISOString()` is a UTC timestamp format, not a local date formatter. Build calendar dates from `getFullYear()`, `getMonth()`, and `getDate()`.
+- Make date helpers accept a `Date` argument so they can be tested with constant instants.
+- Test time-zone behavior in several zones on both sides of UTC, including month and year boundaries, and confirm that the tests fail against the old implementation.
+- Tailwind v4 scans every file under `src/`, including comments in non-UI files. Avoid words that are also utility class names (such as `fixed`) in source comments, or check the CSS output after the build.

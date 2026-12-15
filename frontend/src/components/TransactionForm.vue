@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch, computed } from 'vue';
 import { incomeCategories, expenseCategories } from '@/utils/categories';
+import { getLocalDateString } from '@/utils/date';
 
 const note = ref('');
 const amount = ref('');
@@ -50,7 +51,7 @@ function handleSubmit() {
     amountCents,
     category: category.value,
     type: type.value,
-    date: new Date().toISOString().slice(0, 10),
+    date: getLocalDateString(),
   };
   emit('add-transaction', newTransaction);
   formMessage.value = '';

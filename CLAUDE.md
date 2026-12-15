@@ -959,7 +959,7 @@ Expected improvement:
 - Use wording that accurately describes both transaction types.
 - Correct the placeholder typo.
 
-## 7.11 Unused SummaryCard `id` Prop — RESOLVED (commit pending)
+## 7.11 Unused SummaryCard `id` Prop — RESOLVED (`25f47fd`)
 
 Former existing issue: `SummaryCard.vue` declared a required `id` prop that it never used. The unused prop declaration was removed from `SummaryCard.vue`, and `:id="card.id"` was removed from the `<SummaryCard>` usage in `App.vue`. `:key="card.id"` and all four `id` fields in `summaryCards` were retained; `:key` is Vue's list identity, not a component prop, so it did not need to be removed. See Section 14.6.
 
@@ -1091,6 +1091,10 @@ The project uses pnpm and PowerShell.
 - Use meaningful commit messages.
 - Review `git status` before committing.
 - Review changed files before committing.
+- After staging, run `git diff --cached --stat` and check that the list of files and the number of changed lines match the intended task.
+- Then review the full staged diff with `git diff --cached`, line by line.
+- Confirm that every staged change belongs to the intended task. Unstage or remove anything else (for example temporary test edits or commented-out code) before committing.
+- Never rely on the diff summary alone. A one-line fix that shows dozens of changed lines in `--stat` must be investigated before committing.
 - Do not commit generated files or unrelated changes unless intentionally required.
 - Keep `CLAUDE.md` synchronized with the actual project.
 - Do not assume that a file has been committed or pushed without checking Git status and command results.
@@ -1371,7 +1375,7 @@ Issues that were previously listed in Section 7 and have since been fixed. Keep 
 
 - **Former Known Issue:** 7.11 (classified as an existing issue)
 - **Files:** `frontend/src/components/SummaryCard.vue`, `frontend/src/App.vue`
-- **Commit:** commit pending (not yet staged, committed, or pushed at the time of writing). Update this entry with the commit hash once it is committed.
+- **Commit:** COMMITTED — `25f47fd` (`refactor: remove unused SummaryCard id prop`; pushed to `origin/master`)
 
 **Original problem:**
 
@@ -1454,3 +1458,36 @@ Issues that were previously listed in Section 7 and have since been fixed. Keep 
 
 - Route every displayed money value, including empty-state fallbacks, through `formatMoney()`. A literal that happens to match the formatter's output today can silently drift later.
 - Check whether a helper is already imported before proposing a fix; here it was, so the fix needed no new imports.
+
+### Follow-up Correction — Restore Initial Seed Transactions
+
+**Problem:**
+
+- Commit `c9cdfda` was intended to change one line (`'$0.00'` → `formatMoney(0)`), but it also accidentally commented out all seven seed transactions in `frontend/src/App.vue`.
+- The commit changed 114 lines of `App.vue` (57 insertions, 57 deletions) instead of 1, and was pushed to `origin/master`.
+- As a result, the application started with an empty `transactions` array: the "No transactions found." empty state, `$0.00` on every summary card, and the "No expenses yet" chart.
+- The commented-out block was most likely left over from manually testing the empty state.
+
+**Correction:**
+
+- The original seed transactions were recovered from Git history with `git show c9cdfda^:frontend/src/App.vue`. No transaction data was retyped or reconstructed by hand.
+- Restored IDs: `1`, `2`, `3`, `4`, `5`, `6`, and `8` (seven transactions; ID `7` does not exist in the original data). IDs, notes, dates, categories, types, and amounts are identical to the pre-`c9cdfda` version.
+- Each changed line differs only by the removed `//` comment marker and the space after it (56 insertions, 56 deletions, all within the seed block).
+- The intended Issue 7.12 fix was preserved: `: formatMoney(0),` remains in place. Compared with `c9cdfda^`, the restored `App.vue` differs only by that one line.
+- **Commit:** `3dcedc0` (`fix: restore initial seed transactions`; pushed to `origin/master`).
+- History was not rewritten: no reset, amend, revert, or force-push. The mistake was corrected with a new commit added later in the history (`c9cdfda` → `05af816` → `3dcedc0`).
+
+**Verification:**
+
+- `node src/utils/transactions.check.js`: 12/12 checks passed, exit code `0`.
+- `pnpm build`: passed (`vite v8.4.1`, 27 modules transformed), exit code `0`.
+- `git diff --check`: clean. Only `frontend/src/App.vue` was modified by the restoration.
+- **Browser verification: NOT PERFORMED for the restoration.**
+
+**Lessons learned:**
+
+- Review the full staged diff (`git diff --cached`), not just the summary, before every commit. A one-line fix that shows 114 changed lines is a warning sign. See Section 10.
+- Recover lost or damaged data from Git history (`git show <commit>^:<path>`) instead of recreating it from memory.
+- When correcting a bad commit, preserve the intended fix it contained. Compare the result with the parent commit to confirm that only the intended change remains.
+- Use a new corrective commit instead of rewriting shared history (no `reset`, `amend`, or force-push on pushed commits).
+- Remove temporary test edits, such as commented-out data, before staging.

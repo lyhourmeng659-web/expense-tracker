@@ -668,9 +668,9 @@ Consider local date handling when improving transaction date behavior. Do not in
 | 1     | `balance`        | Balance         | `formatMoney(summary.balanceCents)`                            |
 | 2     | `income`         | Income          | `formatMoney(summary.incomeCents)`                             |
 | 3     | `expense`        | Expense         | `formatMoney(summary.expensesCents)`                           |
-| 4     | `biggestExpense` | Biggest Expense | `formatMoney(biggestExpenseTransaction.amountCents)` or `'$0.00'` |
+| 4     | `biggestExpense` | Biggest Expense | `formatMoney(biggestExpenseTransaction.amountCents)` or `formatMoney(0)` |
 
-When there is no expense, the Biggest Expense card uses the hardcoded string `'$0.00'` instead of `formatMoney(0)`. The displayed text is the same, but it bypasses the shared money utility. See Section 7.12.
+When there is no expense transaction (`biggestExpense()` returns `null`), the Biggest Expense card uses `formatMoney(0)`, which displays `$0.00`. All four card amounts are produced by the shared `formatMoney()` utility. See Section 14.7.
 
 ## 4.7 Utility Functions
 
@@ -963,11 +963,9 @@ Expected improvement:
 
 Former existing issue: `SummaryCard.vue` declared a required `id` prop that it never used. The unused prop declaration was removed from `SummaryCard.vue`, and `:id="card.id"` was removed from the `<SummaryCard>` usage in `App.vue`. `:key="card.id"` and all four `id` fields in `summaryCards` were retained; `:key` is Vue's list identity, not a component prop, so it did not need to be removed. See Section 14.6.
 
-## 7.12 Hardcoded `'$0.00'` Fallback — Code quality issue
+## 7.12 Hardcoded `'$0.00'` Fallback — RESOLVED (commit pending)
 
-File: `frontend/src/App.vue` (`summaryCards`)
-
-The Biggest Expense card uses the literal string `'$0.00'` when there is no expense, instead of `formatMoney(0)`. The output is currently identical, but it bypasses the shared money utility (Section 6.3).
+Former code quality issue in `frontend/src/App.vue` (`summaryCards`): the Biggest Expense card used the literal string `'$0.00'` when there was no expense. It now uses `formatMoney(0)`. `formatMoney` was already imported in `App.vue`, so no import was added. The visible output is unchanged (`$0.00`). See Section 14.7.
 
 ---
 
@@ -1415,3 +1413,44 @@ Issues that were previously listed in Section 7 and have since been fixed. Keep 
 - Distinguish a component prop named `id`, a data object's `id` field, Vue's `:key`, and an HTML `id` attribute. They are separate concepts.
 - When removing a prop, also remove the parent bindings for it; otherwise the value falls through to the root element as an HTML attribute.
 - `:key` is handled by Vue itself and is never a prop, so it stays when a same-named prop is removed.
+
+## 14.7 Hardcoded `'$0.00'` Fallback — RESOLVED
+
+- **Former Known Issue:** 7.12 (classified as a code quality issue)
+- **File:** `frontend/src/App.vue`
+- **Commit:** commit pending (not yet staged, committed, or pushed at the time of writing). Update this entry with the commit hash once it is committed.
+
+**Original problem:**
+
+- In `summaryCards`, the Biggest Expense card's fallback for "no expense transactions" was the hardcoded string `'$0.00'`.
+- The other three cards, and the non-empty Biggest Expense branch, already used `formatMoney()`. This fallback was the only card amount that bypassed the shared money utility (Section 6.3).
+- The output was identical, so this was not a runtime bug. The risk was drift: a future change to `formatMoney()` (for example currency symbol or locale) would not have applied to this one value.
+
+**Fix (1 file, 1 line replaced: 1 insertion, 1 deletion):**
+
+```diff
+     amount: biggestExpenseTransaction.value
+       ? formatMoney(biggestExpenseTransaction.value.amountCents)
+-      : '$0.00',
++      : formatMoney(0),
+```
+
+- No new imports: `formatMoney` was already imported in `App.vue`.
+- No new dependencies.
+- The condition, card structure, and `SummaryCard` props are unchanged.
+
+**Verification history:**
+
+- `formatMoney(0)` returns `"$0.00"` (checked in Node).
+- `node src/utils/transactions.check.js`: 12/12 checks passed, exit code `0`.
+- `pnpm build`: passed (`vite v8.4.1`, 27 modules transformed), exit code `0`.
+- Server-side render of `App.vue` (Vite `ssrLoadModule` + `vue/server-renderer`):
+  - Normal seed data: Biggest Expense displays `$8.50` (Groceries, 850 cents).
+  - No expense transactions: Biggest Expense displays `$0.00`. This case was produced by an in-memory Vite transform that converted the four seed expenses to income for the render only; no file was modified.
+- `git diff --check`: clean. Only `frontend/src/App.vue` was modified by the source change.
+- **Browser verification: NOT PERFORMED.**
+
+**Lessons learned:**
+
+- Route every displayed money value, including empty-state fallbacks, through `formatMoney()`. A literal that happens to match the formatter's output today can silently drift later.
+- Check whether a helper is already imported before proposing a fix; here it was, so the fix needed no new imports.

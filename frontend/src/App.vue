@@ -18,62 +18,62 @@ import AppFooter from '@/components/AppFooter.vue';
 
 // Stores the list of income and expense transactions.
 const transactions = ref([
-  {
-    id: 1,
-    note: 'Salary',
-    date: '2026-11-01',
-    category: 'Salary',
-    type: 'income',
-    amountCents: 30000,
-  },
-  {
-    id: 2,
-    note: 'Lunch',
-    date: '2026-11-05',
-    category: 'Food',
-    type: 'expense',
-    amountCents: 450,
-  },
-  {
-    id: 3,
-    note: 'Bus',
-    date: '2026-11-12',
-    category: 'Transport',
-    type: 'expense',
-    amountCents: 150,
-  },
-  {
-    id: 4,
-    note: 'Notebook',
-    date: '2026-10-28',
-    category: 'Study',
-    type: 'expense',
-    amountCents: 300,
-  },
-  {
-    id: 5,
-    note: 'Freelance',
-    date: '2026-11-15',
-    category: 'Freelance',
-    type: 'income',
-    amountCents: 10000,
-  },
-  {
-    id: 6,
-    note: 'Groceries',
-    date: '2026-11-18',
-    category: 'Food',
-    type: 'expense',
-    amountCents: 850,
-  },
-  {
-    id: 8,
-    note: 'Side project',
-    date: '2026-11-22',
-    category: 'Freelance',
-    type: 'income',
-    amountCents: 7500,
-  },
+  // {
+  //   id: 1,
+  //   note: 'Salary',
+  //   date: '2026-11-01',
+  //   category: 'Salary',
+  //   type: 'income',
+  //   amountCents: 30000,
+  // },
+  // {
+  //   id: 2,
+  //   note: 'Lunch',
+  //   date: '2026-11-05',
+  //   category: 'Food',
+  //   type: 'expense',
+  //   amountCents: 450,
+  // },
+  // {
+  //   id: 3,
+  //   note: 'Bus',
+  //   date: '2026-11-12',
+  //   category: 'Transport',
+  //   type: 'expense',
+  //   amountCents: 150,
+  // },
+  // {
+  //   id: 4,
+  //   note: 'Notebook',
+  //   date: '2026-10-28',
+  //   category: 'Study',
+  //   type: 'expense',
+  //   amountCents: 300,
+  // },
+  // {
+  //   id: 5,
+  //   note: 'Freelance',
+  //   date: '2026-11-15',
+  //   category: 'Freelance',
+  //   type: 'income',
+  //   amountCents: 10000,
+  // },
+  // {
+  //   id: 6,
+  //   note: 'Groceries',
+  //   date: '2026-11-18',
+  //   category: 'Food',
+  //   type: 'expense',
+  //   amountCents: 850,
+  // },
+  // {
+  //   id: 8,
+  //   note: 'Side project',
+  //   date: '2026-11-22',
+  //   category: 'Freelance',
+  //   type: 'income',
+  //   amountCents: 7500,
+  // },
 ]);
 
 // Computes the overall balance, income, and expenses from all transactions.
@@ -111,7 +111,7 @@ const summaryCards = computed(() => [
     title: 'Biggest Expense',
     amount: biggestExpenseTransaction.value
       ? formatMoney(biggestExpenseTransaction.value.amountCents)
-      : '$0.00',
+      : formatMoney(0),
     type: 'biggestExpense',
   },
 ]);

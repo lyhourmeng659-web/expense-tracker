@@ -899,9 +899,9 @@ Accessibility, reduced-motion, color, and legend differences remain open migrati
 
 Former migration regression in `frontend/src/components/SummaryCard.vue`: the amount `<p>` combined a static `text-teal-700` class with the dynamic color class, so the Income and Expense amounts rendered teal instead of green and red. The static class was removed; the dynamic `:class` logic is unchanged. Automated checks and browser verification passed. See Section 14.8.
 
-## 7.8 TransactionItem `:class="transaction.date"` Binding — RESOLVED (commit pending)
+## 7.8 TransactionItem `:class="transaction.date"` Binding — RESOLVED (`1061434`)
 
-Former binding error in `frontend/src/components/TransactionItem.vue`: the `<time>` element used `:class="transaction.date"`, which added the `YYYY-MM-DD` date string as a CSS class token and left the element without a `datetime` attribute. Vanilla sets `date.dateTime = tx.date`, so this was a migration regression. The binding is now `:datetime="transaction.date"`; the static classes, the visible date text, and `formatDate()` are unchanged. Server-side rendering confirms all 7 seed `<time>` elements now have the correct `datetime` and no date class (7/7), the 33 existing checks pass, the build passes with unchanged CSS, and browser verification passed (4/4). Not yet committed; record the commit hash here once it exists. See Section 14.10.
+Former binding error in `frontend/src/components/TransactionItem.vue`: the `<time>` element used `:class="transaction.date"`, which added the `YYYY-MM-DD` date string as a CSS class token and left the element without a `datetime` attribute. Vanilla sets `date.dateTime = tx.date`, so this was a migration regression. The binding is now `:datetime="transaction.date"`; the static classes, the visible date text, and `formatDate()` are unchanged. Server-side rendering confirms all 7 seed `<time>` elements now have the correct `datetime` and no date class (7/7), the 33 existing checks pass, the build passes with unchanged CSS, and browser verification passed (4/4). Fixed in commit `1061434`. See Section 14.10.
 
 ## 7.9 Missing ARIA Target IDs — Migration regression
 
@@ -1740,7 +1740,7 @@ Mobile-width check (**iframe only**):
 - **Former Known Issue:** 7.8 (re-classified from "Existing issue" to **migration regression**)
 - **File:** `frontend/src/components/TransactionItem.vue`
 - **Status:** RESOLVED. Automated verification and browser verification (4/4) passed.
-- **Commit:** not yet committed at the time of writing. Record the commit hash here once it exists.
+- **Commit:** `1061434` — `fix: bind transaction date to time datetime attribute`
 
 **Original problem:**
 

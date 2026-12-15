@@ -881,9 +881,9 @@ Former code maintainability issue: the income and expense category arrays were d
 
 Former code quality issue: `TransactionForm.vue` named its expense array `expenseCateogries`. The local array was removed and the component now uses the shared `expenseCategories` export. See Section 14.3.
 
-## 7.4 UTC Date Generation — RESOLVED (commit pending)
+## 7.4 UTC Date Generation — RESOLVED (`320e68d`)
 
-Former runtime bug, inherited from Vanilla. `TransactionForm.vue` created the transaction date with `new Date().toISOString().slice(0, 10)`, which returns the **UTC** calendar date. Near midnight it could store the wrong local day (for example, 00:00–06:59 local in UTC+7 was stored as the previous day). The form now uses `getLocalDateString()` from `frontend/src/utils/date.js`, which returns the local calendar date as `YYYY-MM-DD`. 21 new time-zone checks pass (33/33 in total), the old UTC expression fails 9 of the 15 date cases, the production build passes, and browser verification passed (confirmed by the developer). The Vanilla implementation is unchanged and keeps the old UTC behavior. Not yet committed; record the commit hash here once it exists. See Section 14.9.
+Former runtime bug, inherited from Vanilla. `TransactionForm.vue` created the transaction date with `new Date().toISOString().slice(0, 10)`, which returns the **UTC** calendar date. Near midnight it could store the wrong local day (for example, 00:00–06:59 local in UTC+7 was stored as the previous day). The form now uses `getLocalDateString()` from `frontend/src/utils/date.js`, which returns the local calendar date as `YYYY-MM-DD`. 21 new time-zone checks pass (33/33 in total), the old UTC expression fails 9 of the 15 date cases, the production build passes, and browser verification passed (confirmed by the developer). The Vanilla implementation is unchanged and keeps the old UTC behavior. Fixed in commit `320e68d`. See Section 14.9.
 
 ## 7.5 Debugging Logs — RESOLVED (`7936c47`)
 
@@ -1682,7 +1682,7 @@ Mobile-width check (**iframe only**):
 
 - **Former Known Issue:** 7.4 (classified as inherited from Vanilla; runtime bug)
 - **Files:** `frontend/src/utils/date.js`, `frontend/src/components/TransactionForm.vue`, `frontend/src/utils/transactions.check.js`
-- **Commit:** not yet committed at the time of writing. Record the commit hash here once it exists.
+- **Commit:** `320e68d` — `fix: use local date when creating transactions`
 
 **Original problem (root cause):**
 

@@ -891,7 +891,7 @@ Expected improvement:
 - Review whether the application should use the user's local calendar date.
 - Avoid changing the transaction date format without checking dependent components and utilities.
 
-## 7.5 Debugging Logs — RESOLVED (not yet committed)
+## 7.5 Debugging Logs — RESOLVED (`7936c47`)
 
 Former code quality issue: debug `console.log` calls in the `App.vue` and `TransactionForm.vue` watchers, one of which wrapped the form's category reset assignment. The logs were removed and the reset is now a standalone statement. See Section 14.4.
 
@@ -1289,7 +1289,7 @@ Issues that were previously listed in Section 7 and have since been fixed. Keep 
 
 - **Former Known Issue:** 7.5 (classified as a code quality issue)
 - **Files:** `frontend/src/App.vue`, `frontend/src/components/TransactionForm.vue`
-- **Commit:** NOT COMMITTED (working-tree change at the time of writing). Update this entry with the commit hash once it is committed.
+- **Commit:** COMMITTED — `7936c47` (`Remove debugging logs from watchers`)
 
 **Original problem:**
 

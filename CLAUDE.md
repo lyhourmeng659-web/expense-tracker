@@ -1202,6 +1202,136 @@ When explaining code or helping with development:
 - Do not skip important implementation steps.
 - Help the developer understand and verify the code rather than blindly copying AI-generated solutions.
 
+## 11.5 AI Agent Working Protocol
+
+This protocol applies to **every** task in this project: bug fixes, refactoring, documentation updates, and new features. It extends Sections 11.1–11.3 and Section 10.
+
+### C1. Always Read Project Context First
+
+At the beginning of every task:
+
+1. Read `CLAUDE.md`.
+2. Inspect the relevant source files.
+3. Check `git status` and the current branch.
+4. Review relevant recent commits when necessary.
+5. Understand the existing architecture and conventions before changing code.
+6. Do not assume previous task results are still accurate without checking the current source.
+
+### C2. Understand Before Implementing
+
+Before editing:
+
+1. Identify the actual problem or feature requirement.
+2. Trace the relevant data flow and component relationships.
+3. Explain the proposed change briefly.
+4. Identify possible regression risks.
+5. Keep changes minimal and within the approved scope.
+
+Do not refactor unrelated code or silently change existing behavior.
+
+### C3. Mandatory Verification After Every Fix or Feature
+
+After implementing any bug fix or feature:
+
+1. Run the relevant automated checks (currently `node src/utils/transactions.check.js` from `frontend/`; see Section 9).
+2. Run `pnpm build` from `frontend/`.
+3. Start the local development server (`pnpm dev`) when browser testing is applicable.
+4. Use Claude in Chrome through the Claude Code browser integration to test the actual running application.
+5. Test the affected functionality and relevant regression scenarios.
+6. Inspect the rendered UI.
+7. Check the browser Console for errors and warnings.
+8. Check relevant interactions, form validation, and responsive behavior when applicable.
+9. Compare the actual behavior with the expected result.
+
+Browser testing is a required part of the normal workflow, not an optional step to skip merely because the build passes.
+
+### C4. Claude in Chrome Browser Testing
+
+Use the official Claude in Chrome browser extension for real browser verification.
+
+When working in Claude Code:
+
+- Check whether the Chrome integration is available in the current session.
+- Use `/chrome` to inspect or establish the connection if needed.
+- Use the connected Chrome browser to open the local application.
+- Navigate and interact with the actual rendered application.
+- Read Console errors and inspect DOM state when useful.
+- Verify the affected UI and user flow.
+- Capture or describe visual evidence where possible.
+
+If the Chrome integration is unavailable:
+
+- Explain why it is unavailable.
+- Do not claim that browser testing was completed.
+- Complete all available automated checks and build verification.
+- Report Browser Verification as `NOT PERFORMED`.
+- Explain exactly which manual test remains.
+
+Never fabricate screenshots, browser results, Console output, or successful interactions.
+
+Server-side rendering checks (Vite `ssrLoadModule` + `vue/server-renderer`) are useful automated evidence of rendered markup, but they are **not** browser verification: they do not show computed styles, interactions, or Console output.
+
+### C5. Test Quality and Safety
+
+- Use realistic test data.
+- Avoid destructive actions on real user data.
+- Do not submit external forms, make purchases, or publish information.
+- Use local development data for CRUD testing.
+- Clean up temporary test data and temporary test edits after verification.
+- Do not leave temporary changes in the project (for example commented-out seed data; see Section 14.7).
+- Distinguish automated tests, browser tests, and manual tests in the report.
+
+### C6. Git and Change Control
+
+Before and after every task:
+
+1. Check `git status`.
+2. Identify exactly which files are expected to change.
+3. Inspect `git diff --stat`.
+4. Inspect the full `git diff`.
+5. Investigate unexpectedly large diffs.
+6. Remove unintended changes and temporary test edits.
+7. Never stage unrelated files.
+
+Never commit, push, reset, revert, amend, or force-push unless the developer explicitly authorizes that specific Git operation.
+
+Do not overwrite the developer's changes.
+
+### C7. Documentation and Project History
+
+After completing a task:
+
+- Update the relevant section in `CLAUDE.md`.
+- Record the actual implementation and verification results.
+- Record unresolved issues and limitations honestly.
+- Record commit hashes only after the commits exist.
+- Keep the project file tree and technical documentation accurate.
+- Do not mark an issue as resolved until the required verification is complete.
+
+### C8. Required Completion Report
+
+At the end of every task, provide:
+
+1. **Task Summary** — what was fixed or implemented.
+2. **Files Changed** — exact file paths and purpose.
+3. **Implementation Details** — what changed and why.
+4. **Automated Verification** — commands and actual results.
+5. **Production Build** — actual result.
+6. **Browser Verification** — browser used, tested flows, visual results, and Console results.
+7. **Regression Checks** — what existing behavior was checked.
+8. **Documentation** — which sections of `CLAUDE.md` were updated.
+9. **Git Status** — staged, unstaged, committed, and pushed status.
+10. **Remaining Issues** — anything not verified or still unresolved.
+
+Use these status labels accurately:
+
+- `PASS`
+- `FAIL`
+- `NOT PERFORMED`
+- `NEEDS REVIEW`
+
+Do not claim a task is fully complete if a required verification step has not been performed.
+
 ---
 
 # 12. Development Environment

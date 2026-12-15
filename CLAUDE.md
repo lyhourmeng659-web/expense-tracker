@@ -963,7 +963,7 @@ Expected improvement:
 
 Former existing issue: `SummaryCard.vue` declared a required `id` prop that it never used. The unused prop declaration was removed from `SummaryCard.vue`, and `:id="card.id"` was removed from the `<SummaryCard>` usage in `App.vue`. `:key="card.id"` and all four `id` fields in `summaryCards` were retained; `:key` is Vue's list identity, not a component prop, so it did not need to be removed. See Section 14.6.
 
-## 7.12 Hardcoded `'$0.00'` Fallback — RESOLVED (commit pending)
+## 7.12 Hardcoded `'$0.00'` Fallback — RESOLVED (`c9cdfda`)
 
 Former code quality issue in `frontend/src/App.vue` (`summaryCards`): the Biggest Expense card used the literal string `'$0.00'` when there was no expense. It now uses `formatMoney(0)`. `formatMoney` was already imported in `App.vue`, so no import was added. The visible output is unchanged (`$0.00`). See Section 14.7.
 
@@ -1418,7 +1418,7 @@ Issues that were previously listed in Section 7 and have since been fixed. Keep 
 
 - **Former Known Issue:** 7.12 (classified as a code quality issue)
 - **File:** `frontend/src/App.vue`
-- **Commit:** commit pending (not yet staged, committed, or pushed at the time of writing). Update this entry with the commit hash once it is committed.
+- **Commit:** `c9cdfda` (`refactor: use money formatter for empty expense`)
 
 **Original problem:**
 

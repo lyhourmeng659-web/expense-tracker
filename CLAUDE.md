@@ -390,12 +390,13 @@ Displays a financial summary card with a title, formatted amount, and an icon ba
 
 **Props:**
 
-| Property | Data Type | Required | Description                                                      |
-| -------- | --------- | -------- | ---------------------------------------------------------------- |
-| `id`     | String    | Yes      | Card identifier, also used by the parent when rendering the list |
-| `title`  | String    | Yes      | Label displayed on the card                                      |
-| `amount` | String    | Yes      | Formatted monetary amount                                        |
-| `type`   | String    | Yes      | Determines the card's icon and visual styling                    |
+| Property | Data Type | Required | Description                                   |
+| -------- | --------- | -------- | --------------------------------------------- |
+| `title`  | String    | Yes      | Label displayed on the card                   |
+| `amount` | String    | Yes      | Formatted monetary amount                     |
+| `type`   | String    | Yes      | Determines the card's icon and visual styling |
+
+`id` is **not** a `SummaryCard` prop. Each entry in the parent's `summaryCards` data still has an `id` field (`balance`, `income`, `expense`, `biggestExpense`), but `App.vue` uses it only as the `v-for` `:key`, which Vue handles internally and does not pass to the component. See Sections 4.6 and 14.6.
 
 **Expected Type Values:**
 
@@ -420,7 +421,7 @@ None.
 
 The card list and its order are built in `App.vue`. See Section 4.6.
 
-**Related Known Issues:** 7.7, 7.11.
+**Related Known Issues:** 7.7. (7.11 is resolved; see Section 14.6.)
 
 ## 3.5 SpendingChart.vue
 
@@ -534,7 +535,7 @@ History: up to and including commit `93c4423`, the order was `{ id: nextId, ...n
 ### Child Components and Contracts
 
 - `AppHeader.vue`: No props are passed and no events are listened to by `App.vue`.
-- `SummaryCard.vue`: Props: `id`, `title`, `amount`, `type`. Rendered multiple times using `v-for`.
+- `SummaryCard.vue`: Props: `title`, `amount`, `type`. Rendered multiple times using `v-for` with `:key="card.id"`.
 - `TransactionList.vue`: Props: `transactions`, `hasAnyTransactions` (passed as `transactions.length > 0`).
 - `TransactionForm.vue`: No props; emits `add-transaction` with `{ note, amountCents, category, type, date }`.
 - `SpendingChart.vue`: Props: `categoryTotals`.
@@ -937,7 +938,7 @@ These `aria-labelledby` attributes reference IDs that do not exist in the Vue te
 - `category-filter-label` (`App.vue`, category filter group)
 - `form-type-label` (`TransactionForm.vue`, type selector group)
 
-The only `id` attributes in the Vue templates are `note`, `amount`, and `category` (plus the `:id` prop passed to `SummaryCard`). Vanilla's `index.html` defines all three label IDs on the corresponding `<p>` elements.
+The only `id` attributes in the Vue templates are `note`, `amount`, and `category`. Vanilla's `index.html` defines all three label IDs on the corresponding `<p>` elements.
 
 Expected improvement:
 
@@ -958,13 +959,9 @@ Expected improvement:
 - Use wording that accurately describes both transaction types.
 - Correct the placeholder typo.
 
-## 7.11 Unused SummaryCard `id` Prop — Existing issue
+## 7.11 Unused SummaryCard `id` Prop — RESOLVED (commit pending)
 
-File: `frontend/src/components/SummaryCard.vue`
-
-The `id` prop is required but not used inside the component template. The parent passes `:id="card.id"` and also uses `card.id` as the `v-for` key.
-
-Review whether the prop is necessary or whether the parent-only key is sufficient before changing the component contract.
+Former existing issue: `SummaryCard.vue` declared a required `id` prop that it never used. The unused prop declaration was removed from `SummaryCard.vue`, and `:id="card.id"` was removed from the `<SummaryCard>` usage in `App.vue`. `:key="card.id"` and all four `id` fields in `summaryCards` were retained; `:key` is Vue's list identity, not a component prop, so it did not need to be removed. See Section 14.6.
 
 ## 7.12 Hardcoded `'$0.00'` Fallback — Code quality issue
 
@@ -1371,3 +1368,50 @@ Issues that were previously listed in Section 7 and have since been fixed. Keep 
 - Reuse shared utility functions instead of duplicating formatting logic. Display formatting for money belongs in `formatMoney()`, so future format changes apply everywhere at once.
 - Remove unused imports; they suggest dependencies that do not exist and make the code harder to read.
 - Do not confuse a configuration key with an imported identifier of the same name (`plugins:` vs. `import { plugins }`).
+
+## 14.6 Unused SummaryCard `id` Prop — RESOLVED
+
+- **Former Known Issue:** 7.11 (classified as an existing issue)
+- **Files:** `frontend/src/components/SummaryCard.vue`, `frontend/src/App.vue`
+- **Commit:** commit pending (not yet staged, committed, or pushed at the time of writing). Update this entry with the commit hash once it is committed.
+
+**Original problem:**
+
+- `SummaryCard.vue` declared `id: { type: String, required: true }`, but nothing in the component read it: no `props.id`, no template reference, no `$attrs` use.
+- `App.vue` passed `:id="card.id"` on every `<SummaryCard>` in addition to `:key="card.id"`.
+- No CSS selector, DOM query, label, ARIA reference, or test depended on it. Because it was a declared prop, it was not rendered as an HTML `id` attribute either.
+
+**Fix (2 files, 5 lines removed, no additions):**
+
+- `SummaryCard.vue`: removed the `id` prop declaration (4 lines). The props are now `title`, `amount`, and `type`, unchanged.
+- `App.vue`: removed `:id="card.id"` from the `<SummaryCard>` usage (1 line).
+- Retained `:key="card.id"` (Vue list identity) and all four `summaryCards` IDs: `balance`, `income`, `expense`, `biggestExpense`.
+- Card order, content, styling, icons, colors, and calculations are unchanged.
+
+**Why both lines were removed together:**
+
+- An attribute passed to a component that does not declare it as a prop falls through to the component's root element (Vue attribute inheritance).
+- Removing only the prop declaration would have added new HTML `id` attributes (`id="balance"`, `id="income"`, ...) to the card root `<div>`s. An in-memory render test confirmed this.
+- Removing the declaration and the parent binding together keeps the rendered DOM identical.
+
+**Verification:**
+
+- Source: `SummaryCard.vue` contains no `id`; `App.vue` keeps `:key="card.id"` with no `:id`; all four `summaryCards` IDs remain.
+- `node src/utils/transactions.check.js`: all 12 checks passed.
+- `pnpm build`: passed.
+- Server-side render of `App.vue`:
+  - All four summary card root elements have no `id` attribute.
+  - The existing form IDs (`note`, `amount`, `category`) are unchanged and are the only HTML `id` attributes.
+  - No Vue warnings during render.
+- **Manual browser testing: 4/4 passed** (performed and confirmed by the developer):
+  1. The four cards look unchanged (titles, amounts, icons, colors, order).
+  2. Adding a transaction updates the cards.
+  3. DevTools Elements shows no `id` on the card `<div>`s.
+  4. The browser Console shows no Vue warnings or errors.
+- `git diff --check`: clean.
+
+**Lessons learned:**
+
+- Distinguish a component prop named `id`, a data object's `id` field, Vue's `:key`, and an HTML `id` attribute. They are separate concepts.
+- When removing a prop, also remove the parent bindings for it; otherwise the value falls through to the root element as an HTML attribute.
+- `:key` is handled by Vue itself and is never a prop, so it stays when a same-named prop is removed.

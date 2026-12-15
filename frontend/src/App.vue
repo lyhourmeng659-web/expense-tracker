@@ -195,7 +195,6 @@ const spendingCategoryTotals = computed(() => {
           <SummaryCard
             v-for="card in summaryCards"
             :key="card.id"
-            :id="card.id"
             :title="card.title"
             :amount="card.amount"
             :type="card.type"

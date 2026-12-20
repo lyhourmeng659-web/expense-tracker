@@ -120,7 +120,9 @@ const summaryCards = computed(() => [
 const selectedType = ref('all');
 const selectedCategory = ref('all');
 watch(selectedType, () => {
-  selectedCategory.value = 'all';
+  if (!availableCategories.value.includes(selectedCategory.value)) {
+    selectedCategory.value = 'all';
+  }
 });
 
 // Returns the categories relevant to the selected transaction type.
@@ -149,6 +151,7 @@ const filteredTransactions = computed(() => {
   if (selectedCategory.value !== 'all') {
     result = filterByCategory(result, selectedCategory.value);
   }
+
   return result;
 });
 

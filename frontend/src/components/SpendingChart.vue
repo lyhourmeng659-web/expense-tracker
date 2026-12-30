@@ -13,7 +13,7 @@ const props = defineProps({
   },
 });
 
-// Prepares category totals for the Doughnut Chart.
+// Prepare the category totals and a screen-reader-friendly description.
 const chartData = computed(() => {
   const categories = Object.keys(props.categoryTotals);
 
@@ -24,27 +24,59 @@ const chartData = computed(() => {
         data: Object.values(props.categoryTotals),
         backgroundColor: categories.map((category) => {
           const colors = {
-            Food: '#0f766e',
-            Transport: '#facc15',
-            Study: '#57534e',
-            Utilities: '#3b82f6',
+            Food: '#0F766E',
+            Transport: '#FACC15',
+            Study: '#57534E',
+            Other: '#D6D3D1',
           };
 
           return colors[category] || '#a3a3a3';
         }),
-        borderColor: '#000000',
+        borderColor: '#000',
         borderWidth: 2,
       },
     ],
   };
 });
 
+const chartAriaLabel = computed(() => {
+  const categories = Object.keys(props.categoryTotals);
+
+  if (categories.length === 0) {
+    return 'Expenses by category: no expense data yet.';
+  }
+
+  return `Expenses by category: ${categories
+    .map(
+      (category) =>
+        `${category}: ${formatMoney(props.categoryTotals[category])}`,
+    )
+    .join(', ')}.`;
+});
+
+// Match Vanilla behavior: disable chart animation when reduced motion is preferred.
+const prefersReducedMotion =
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const chartOptions = {
   responsive: true,
   maintainAspectRatio: false,
+  animation: { duration: prefersReducedMotion ? 0 : 1000 },
   plugins: {
     legend: {
       position: 'bottom',
+      labels: {
+        color: '#171717',
+        font: {
+          family:
+            "ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'",
+          size: 13,
+          weight: '600',
+        },
+        boxWidth: 12,
+        boxHeight: 12,
+      },
     },
     tooltip: {
       callbacks: {
@@ -81,7 +113,12 @@ const chartOptions = {
 
       <!-- Doughnut Chart -->
       <div v-else class="relative h-56 sm:h-64">
-        <Doughnut :data="chartData" :options="chartOptions" />
+        <Doughnut
+          :data="chartData"
+          :options="chartOptions"
+          role="img"
+          :aria-label="chartAriaLabel"
+        />
       </div>
     </div>
   </section>

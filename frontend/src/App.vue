@@ -219,7 +219,9 @@ const spendingCategoryTotals = computed(() => {
 
           <!-- Filter by Type -->
           <div class="mb-5">
-            <p class="mb-2 text-sm font-bold">Filter by type</p>
+            <p id="type-filter-label" class="mb-2 text-sm font-bold">
+              Filter by type
+            </p>
             <div
               role="group"
               aria-labelledby="type-filter-label"
@@ -269,7 +271,9 @@ const spendingCategoryTotals = computed(() => {
 
           <!-- Filter by category -->
           <div class="mb-5">
-            <p class="mb-2 text-sm font-bold">Filter by category</p>
+            <p id="category-filter-label" class="mb-2 text-sm font-bold">
+              Filter by category
+            </p>
 
             <div
               role="group"

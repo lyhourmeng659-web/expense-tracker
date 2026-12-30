@@ -1819,3 +1819,35 @@ Mobile-width check (**iframe only**):
 - When migrating UI state logic, compare behavior in the original implementation, not just the rendered UI or the new framework's convenient defaults.
 - A watcher should enforce the actual condition required by the behavior; unconditional resets can silently discard valid user filter state.
 - When using Vue `ref` or `computed` values in JavaScript, access their underlying values through `.value`.
+
+## 14.11 Transaction Form and Spending Chart Accessibility Improvements — VERIFIED
+
+- **Date:** 2026-12-30
+- **Files:**
+  - `frontend/src/App.vue`
+  - `frontend/src/components/TransactionForm.vue`
+  - `frontend/src/components/SpendingChart.vue`
+- **Commit:** `38fec42` — `fix: improve transaction form and chart accessibility`
+- **Status:** VERIFIED
+
+### Changes
+
+- Added IDs to filter labels to support their `aria-labelledby` references.
+- Improved TransactionForm feedback for validation errors and successful submissions.
+- Added accessible status feedback using `role="status"` and `aria-live="polite"`.
+- Improved SpendingChart accessibility with `role="img"` and a computed `aria-label`.
+- Added reduced-motion support for chart animation.
+- Improved chart legend typography and colors.
+
+### Verification
+
+- Automated checks: PASS (32/32)
+- Production build (`pnpm build`): PASS
+- Browser QA: PASS (all checklist items)
+- Git commit: `38fec42`
+- Pushed to `origin/master`
+
+### Notes
+
+- These changes improve accessibility, feedback clarity, and chart presentation.
+- Browser QA results are recorded based on the developer's reported verification.

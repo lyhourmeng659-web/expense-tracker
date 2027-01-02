@@ -10,6 +10,8 @@ defineProps({
     required: true,
   },
 });
+
+const emit = defineEmits(['delete-transaction']);
 </script>
 
 <template>
@@ -22,6 +24,7 @@ defineProps({
         v-for="tx in transactions"
         :key="tx.id"
         :transaction="tx"
+        @delete-transaction="emit('delete-transaction', $event)"
       />
     </ul>
 

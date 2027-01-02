@@ -9,6 +9,7 @@ import {
   filterByType,
   filterByCategory,
   categoryTotals,
+  removeTransaction,
 } from '@/utils/transactions';
 import SummaryCard from '@/components/SummaryCard.vue';
 import TransactionForm from '@/components/TransactionForm.vue';
@@ -173,6 +174,11 @@ function addTransaction(newTx) {
   transactions.value.push(transactionWithId);
 }
 
+// Removes a transaction by ID.
+function deleteTransaction(id) {
+  transactions.value = removeTransaction(transactions.value, id);
+}
+
 // Calculates expense totals grouped by category.
 const spendingCategoryTotals = computed(() => {
   return categoryTotals(transactions.value);
@@ -318,6 +324,7 @@ const spendingCategoryTotals = computed(() => {
           <TransactionList
             :transactions="filteredTransactions"
             :has-any-transactions="transactions.length > 0"
+            @delete-transaction="deleteTransaction"
           />
         </section>
 
